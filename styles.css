@@ -1,0 +1,52 @@
+/* ==========================================================================
+   Anthony Brusca — Digital Resume Stylesheet (anthonybrusca.com)
+   Executive Navy (#004484) theme paired with Tailwind CSS utility classes
+   ========================================================================== */
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.timeline-line {
+  position: absolute;
+  left: 19px;
+  top: 24px;
+  bottom: 24px;
+  width: 2px;
+}
+
+/* Smooth focus rings for keyboard navigation */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid #004484;
+  outline-offset: 2px;
+}
+
+.dark a:focus-visible,
+.dark button:focus-visible,
+.dark input:focus-visible {
+  outline-color: #4990db;
+}
+
+/* Clean Print / Save-as-PDF Styles */
+@media print {
+  header,
+  .no-print,
+  #toast-container {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .print-break-avoid {
+    break-inside: avoid;
+  }
+
+  .role-details {
+    display: block !important;
+  }
+}

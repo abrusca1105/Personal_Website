@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anthony Brusca — Financial Data Analyst &amp; PMO Consultant</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eef5fc',
+              100: '#d8e8f8',
+              200: '#b5d3f2',
+              300: '#82b5e8',
+              400: '#4990db',
+              500: '#2472c8',
+              600: '#0056a8',
+              700: '#004484',
+              800: '#00376b',
+              900: '#002a54',
+              950: '#001b38',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-brand-700 selection:text-white transition-colors duration-200">
+
+  <!-- Sticky Navigation -->
+  <header class="sticky top-0 z-40 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-3">
+        <a href="#overview" class="flex items-center group shrink-0">
+          <div class="leading-tight">
+            <div class="font-bold text-slate-900 dark:text-white text-base tracking-tight group-hover:text-brand-700 dark:group-hover:text-brand-300 transition-colors">Anthony Brusca</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">anthonybrusca.com</div>
+          </div>
+        </a>
+
+        <nav class="hidden md:flex items-center gap-1 text-sm font-medium" aria-label="Primary Navigation">
+          <a href="#overview" class="px-3 py-2 rounded-lg text-slate-600 dark:text-slate-300 hover:text-brand-700 dark:hover:text-brand-300 hover:bg-brand-50 dark:hover:bg-slate-800/70 transition-colors">Overview</a>
+          <a href="#certifications" class="px-3 py-2 rounded-lg text-slate-600 dark:text-slate-300 hover:text-brand-700 dark:hover:text-brand-300 hover:bg-brand-50 dark:hover:bg-slate-800/70 transition-colors">Certifications</a>
+          <a href="#experience" class="px-3 py-2 rounded-lg text-slate-600 dark:text-slate-300 hover:text-brand-700 dark:hover:text-brand-300 hover:bg-brand-50 dark:hover:bg-slate-800/70 transition-colors">Experience</a>
+          <a href="#projects" class="px-3 py-2 rounded-lg text-slate-600 dark:text-slate-300 hover:text-brand-700 dark:hover:text-brand-300 hover:bg-brand-50 dark:hover:bg-slate-800/70 transition-colors">Projects</a>
+          <a href="#skills" class="px-3 py-2 rounded-lg text-slate-600 dark:text-slate-300 hover:text-brand-700 dark:hover:text-brand-300 hover:bg-brand-50 dark:hover:bg-slate-800/70 transition-colors">Skills</a>
+          <a href="#education" class="px-3 py-2 rounded-lg text-slate-600 dark:text-slate-300 hover:text-brand-700 dark:hover:text-brand-300 hover:bg-brand-50 dark:hover:bg-slate-800/70 transition-colors">Education</a>
+          <a href="#contact" class="px-3 py-2 rounded-lg text-slate-600 dark:text-slate-300 hover:text-brand-700 dark:hover:text-brand-300 hover:bg-brand-50 dark:hover:bg-slate-800/70 transition-colors">Contact</a>
+        </nav>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="theme-toggle" type="button" aria-label="Toggle dark mode" class="p-2 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+            <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+            <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+          </button>
+          <button id="print-btn" type="button" aria-label="Print page" title="Print full page" class="hidden sm:inline-flex items-center justify-center p-2 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+          </button>
+          <a href="Anthony_Brusca_Resume_2026-12-07.pdf" download="Anthony_Brusca_Resume_2026-12-07.pdf" class="download-resume-btn hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-sm font-medium shadow-sm transition-colors">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>Resume PDF</span>
+          </a>
+          <button id="mobile-menu-btn" type="button" aria-label="Open menu" aria-expanded="false" class="md:hidden p-2 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Menu -->
+      <div id="mobile-menu" class="hidden md:hidden pb-4 pt-2 border-t border-slate-200 dark:border-slate-800">
+        <div class="flex flex-col gap-1 text-sm font-medium">
+          <a href="#overview" class="mobile-nav-link px-3 py-2 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-brand-50 dark:hover:bg-slate-800">Overview</a>
+          <a href="#certifications" class="mobile-nav-link px-3 py-2 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-brand-50 dark:hover:bg-slate-800">Certifications</a>
+          <a href="#experience" class="mobile-nav-link px-3 py-2 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-brand-50 dark:hover:bg-slate-800">Experience</a>
+          <a href="#projects" class="mobile-nav-link px-3 py-2 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-brand-50 dark:hover:bg-slate-800">Projects</a>
+          <a href="#skills" class="mobile-nav-link px-3 py-2 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-brand-50 dark:hover:bg-slate-800">Skills</a>
+          <a href="#education" class="mobile-nav-link px-3 py-2 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-brand-50 dark:hover:bg-slate-800">Education</a>
+          <a href="#contact" class="mobile-nav-link px-3 py-2 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-brand-50 dark:hover:bg-slate-800">Contact</a>
+          <div class="grid grid-cols-2 gap-2 mt-2">
+            <a href="Anthony_Brusca_Resume_2026-12-07.pdf" download="Anthony_Brusca_Resume_2026-12-07.pdf" class="download-resume-btn inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-brand-700 text-white font-medium">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>Resume PDF</span>
+            </a>
+            <button id="mobile-print-btn" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-medium">
+              <i data-lucide="printer" class="w-4 h-4"></i>
+              <span>Print</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero / Overview Section -->
+    <section id="overview" class="relative overflow-hidden bg-gradient-to-b from-brand-50/80 via-white to-slate-50 dark:from-brand-950/60 dark:via-slate-950 dark:to-slate-950 border-b border-slate-200/70 dark:border-slate-800/70">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          <div class="lg:col-span-8 space-y-6">
+            <div class="flex flex-wrap items-center gap-2">
+              <a href="#certifications" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-brand-700 hover:bg-brand-800 text-white shadow-sm transition-colors">
+                <i data-lucide="badge-check" class="w-3.5 h-3.5"></i>
+                PMI CAPM&reg; Certified (2024–2027)
+              </a>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
+                <i data-lucide="graduation-cap" class="w-3.5 h-3.5 text-brand-700 dark:text-brand-400"></i>
+                B.S.B.A. IT Mgmt &middot; Minor in Economics
+              </span>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
+                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-brand-700 dark:text-brand-400"></i>
+                New Jersey
+              </span>
+            </div>
+
+            <div class="space-y-3">
+              <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                Anthony Brusca
+              </h1>
+              <p class="text-lg sm:text-xl font-semibold text-brand-700 dark:text-brand-300">
+                Financial Data Analyst &middot; PMO &amp; Enterprise Systems Consultant
+              </p>
+              <p class="text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
+                Turning complex financial, operational, and project data into clear executive decisions.
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 pt-1 no-print">
+              <a href="Anthony_Brusca_Resume_2026-12-07.pdf" download="Anthony_Brusca_Resume_2026-12-07.pdf" class="download-resume-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold shadow-sm transition-colors">
+                <i data-lucide="file-down" class="w-4 h-4"></i>
+                <span>Download Resume (PDF)</span>
+              </a>
+              <a href="#experience" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 text-sm font-semibold transition-colors">
+                <i data-lucide="briefcase" class="w-4 h-4 text-brand-700 dark:text-brand-400"></i>
+                <span>Explore Full Career</span>
+              </a>
+              <a href="#contact" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-brand-700 dark:hover:text-brand-300 hover:bg-brand-50 dark:hover:bg-slate-800/70 text-sm font-medium transition-colors">
+                <i data-lucide="mail" class="w-4 h-4"></i>
+                <span>Contact</span>
+              </a>
+              <a href="https://www.linkedin.com/in/anthonybrusca" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-brand-700 dark:hover:text-brand-300 hover:bg-brand-50 dark:hover:bg-slate-800/70 text-sm font-medium transition-colors">
+                <i data-lucide="linkedin" class="w-4 h-4"></i>
+                <span>LinkedIn</span>
+                <i data-lucide="external-link" class="w-3.5 h-3.5 opacity-70"></i>
+              </a>
+            </div>
+          </div>
+
+          <!-- Headshot Card -->
+          <div class="lg:col-span-4 flex justify-center lg:justify-end">
+            <div class="relative group">
+              <div class="absolute -inset-1.5 rounded-3xl bg-gradient-to-tr from-brand-700/25 via-brand-400/20 to-slate-200/30 dark:from-brand-600/30 dark:to-slate-800/30 blur-md"></div>
+              <div class="relative rounded-2xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-lg p-2 max-w-[260px] sm:max-w-[280px]">
+                <img
+                  src="headshot.jpg"
+                  alt="Anthony Brusca headshot"
+                  class="w-full h-auto rounded-xl object-cover aspect-[4/5]"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPI Snapshot Strip -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-10 sm:mt-12">
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-sm">
+            <div class="text-2xl sm:text-3xl font-extrabold text-brand-700 dark:text-brand-300">7+ Yrs</div>
+            <div class="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400 mt-1">Analytics, PMO &amp; Systems</div>
+          </div>
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-sm">
+            <div class="text-2xl sm:text-3xl font-extrabold text-brand-700 dark:text-brand-300">11 Roles</div>
+            <div class="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400 mt-1">MaxSolar, Accenture, AT&amp;T &amp; more</div>
+          </div>
+          <a href="#certifications" class="rounded-2xl bg-brand-700 dark:bg-brand-800 border border-brand-600 p-4 sm:p-5 shadow-sm hover:bg-brand-800 dark:hover:bg-brand-700 transition-colors">
+            <div class="flex items-center justify-between">
+              <div class="text-2xl sm:text-3xl font-extrabold text-white">CAPM&reg;</div>
+              <i data-lucide="badge-check" class="w-5 h-5 text-brand-200"></i>
+            </div>
+            <div class="text-xs sm:text-sm font-medium text-brand-100 mt-1">PMI Certified &middot; Active to 2027</div>
+          </a>
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-sm">
+            <div class="text-2xl sm:text-3xl font-extrabold text-brand-700 dark:text-brand-300">3.78 GPA</div>
+            <div class="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400 mt-1">B.S.B.A. &middot; Minor in Economics</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Prominent Professional Certifications Spotlight -->
+    <section id="certifications" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-4">
+      <div class="rounded-3xl bg-gradient-to-br from-brand-800 via-brand-700 to-brand-900 text-white p-6 sm:p-8 shadow-lg border border-brand-600/40 print-break-avoid">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div class="flex items-start gap-4 sm:gap-5">
+            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 shadow-inner">
+              <i data-lucide="badge-check" class="w-8 h-8 text-white"></i>
+            </div>
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-brand-200">Professional Certification</span>
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-400/20 border border-emerald-300/40 text-emerald-100">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span>
+                  Active Credential
+                </span>
+              </div>
+              <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+                Certified Associate in Project Management (CAPM&reg;)
+              </h2>
+              <p class="text-sm font-semibold text-brand-100">
+                Project Management Institute (PMI) &middot; Issued October 16, 2024
+              </p>
+              <p class="text-sm text-brand-100/90 leading-relaxed max-w-2xl pt-1">
+                Globally recognized project management credential validating mastery of predictive (Waterfall), Agile, and hybrid project delivery frameworks, business analysis, PMIS governance, and executive stakeholder management.
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row lg:flex-col gap-2.5 shrink-0 lg:text-right border-t lg:border-t-0 lg:border-l border-white/15 pt-4 lg:pt-0 lg:pl-6">
+            <div>
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-brand-200">Validity Window</div>
+              <div class="text-base font-extrabold text-white mt-0.5">Oct 16, 2024 – Oct 16, 2027</div>
+            </div>
+            <div class="flex flex-wrap lg:justify-end gap-1.5 pt-1">
+              <span class="px-2.5 py-1 rounded-md bg-white/10 border border-white/15 text-xs font-semibold text-white">Predictive / Waterfall</span>
+              <span class="px-2.5 py-1 rounded-md bg-white/10 border border-white/15 text-xs font-semibold text-white">Agile &amp; Hybrid</span>
+              <span class="px-2.5 py-1 rounded-md bg-white/10 border border-white/15 text-xs font-semibold text-white">Business Analysis</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Complete Stitched Career Timeline -->
+    <section id="experience" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-brand-700 dark:text-brand-400">Complete Career Archive (2016–Present)</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1">Work Experience</h2>
+          <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Every role, consulting engagement, and systems milestone stitched together with audited dates.</p>
+        </div>
+        <div class="flex items-center gap-2 no-print">
+          <button id="expand-all-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+            Expand All
+          </button>
+          <button id="collapse-all-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+            Collapse All
+          </button>
+        </div>
+      </div>
+
+      <!-- Interactive Filter & Search Controls -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 mb-6 shadow-sm space-y-3 no-print">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div id="category-filters" class="flex flex-wrap gap-2" role="group" aria-label="Filter experience by focus area">
+            <!-- Populated by app.js -->
+          </div>
+          <div class="relative w-full lg:w-72">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input
+              id="experience-search"
+              type="text"
+              placeholder="Search tools, projects, roles..."
+              class="w-full pl-9 pr-9 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-700/40 focus:border-brand-700"
+            />
+            <button id="clear-search-btn" type="button" aria-label="Clear search" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <div id="active-filter-bar" class="hidden flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
+          <div id="active-filter-text" class="text-slate-600 dark:text-slate-300 font-medium"></div>
+          <button id="reset-filters-btn" type="button" class="text-brand-700 dark:text-brand-300 font-semibold hover:underline">
+            Reset all filters
+          </button>
+        </div>
+      </div>
+
+      <!-- Timeline Container -->
+      <div id="experience-list" class="relative space-y-5">
+        <!-- Populated by app.js -->
+      </div>
+    </section>
+
+    <!-- Featured Engagements & Case Studies -->
+    <section id="projects" class="bg-white dark:bg-slate-900/50 border-y border-slate-200/80 dark:border-slate-800/80 py-14 sm:py-16">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="mb-8">
+          <span class="text-xs font-bold uppercase tracking-wider text-brand-700 dark:text-brand-400">Selected Impact</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1">Featured Engagements &amp; Systems Initiatives</h2>
+          <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Deep dives into cross-functional analytics, PMIS, and enterprise transformation work.</p>
+        </div>
+
+        <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <!-- Populated by app.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Skills Matrix -->
+    <section id="skills" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-brand-700 dark:text-brand-400">Capabilities &amp; Stack</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1">Skills &amp; Technologies</h2>
+          <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Click any skill below to filter the experience timeline to matching roles.</p>
+        </div>
+      </div>
+
+      <div id="skills-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Populated by app.js -->
+      </div>
+    </section>
+
+    <!-- Education, Honors & Community -->
+    <section id="education" class="bg-white dark:bg-slate-900/50 border-y border-slate-200/80 dark:border-slate-800/80 py-14 sm:py-16">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="mb-8">
+          <span class="text-xs font-bold uppercase tracking-wider text-brand-700 dark:text-brand-400">Academic Foundation &amp; Recognition</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1">Education, Honors &amp; Community</h2>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <!-- Education Card -->
+          <div class="rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 flex flex-col justify-between print-break-avoid">
+            <div>
+              <div class="w-10 h-10 rounded-xl bg-brand-700/10 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 flex items-center justify-center mb-4">
+                <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+              </div>
+              <div class="text-xs font-semibold uppercase tracking-wide text-brand-700 dark:text-brand-400">Undergraduate Degree</div>
+              <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-1">Seton Hall University</h3>
+              <p class="text-sm text-slate-600 dark:text-slate-400">Stillman School of Business &middot; South Orange, NJ</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Fall 2015 – Fall 2018 &middot; Conferred Dec 19, 2018</p>
+              <div class="mt-4 space-y-1.5 text-sm text-slate-700 dark:text-slate-300">
+                <p><span class="font-semibold text-slate-900 dark:text-white">Degree:</span> B.S. in Business Administration</p>
+                <p><span class="font-semibold text-slate-900 dark:text-white">Major:</span> Information Technology Management (BITM)</p>
+                <p><span class="font-semibold text-slate-900 dark:text-white">Minor:</span> Economics</p>
+                <p><span class="font-semibold text-slate-900 dark:text-white">Honors:</span> Departmental Honors Citation &middot; Magna Cum Laude</p>
+              </div>
+            </div>
+            <div class="mt-5 pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Cumulative GPA</span>
+              <span class="text-base font-extrabold text-brand-700 dark:text-brand-300">3.78 / 4.00</span>
+            </div>
+          </div>
+
+          <!-- Honors & Awards Card (Clean Uniform List, Prioritized Order) -->
+          <div class="rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 print-break-avoid">
+            <div class="w-10 h-10 rounded-xl bg-brand-700/10 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 flex items-center justify-center mb-4">
+              <i data-lucide="trophy" class="w-5 h-5"></i>
+            </div>
+            <div class="text-xs font-semibold uppercase tracking-wide text-brand-700 dark:text-brand-400">Honors &amp; Recognition</div>
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-1">Awards &amp; Distinctions</h3>
+            <ul class="mt-4 space-y-3.5">
+              <li class="border-l-2 border-brand-700 pl-3.5">
+                <div class="text-sm font-bold text-slate-900 dark:text-white">Departmental Honors Citation</div>
+                <div class="text-xs text-slate-600 dark:text-slate-400">Seton Hall University &middot; May 19, 2019</div>
+              </li>
+              <li class="border-l-2 border-brand-700 pl-3.5">
+                <div class="text-sm font-bold text-slate-900 dark:text-white">Magna Cum Laude</div>
+                <div class="text-xs text-slate-600 dark:text-slate-400">Seton Hall University &middot; Conferred Dec 19, 2018</div>
+              </li>
+              <li class="border-l-2 border-brand-700 pl-3.5">
+                <div class="text-sm font-bold text-slate-900 dark:text-white">Dean&rsquo;s List</div>
+                <div class="text-xs text-slate-600 dark:text-slate-400">Seton Hall University &middot; Fall 2015, Spring 2016, Fall 2016, Fall 2017, Spring 2018</div>
+              </li>
+              <li class="border-l-2 border-slate-300 dark:border-slate-700 pl-3.5">
+                <div class="text-sm font-semibold text-slate-700 dark:text-slate-300">Quarterly Spotlight Award — Operations</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400">EnterSolar / MaxSolar &middot; Winter 2020</div>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Volunteer & Community Card -->
+          <div class="rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 print-break-avoid">
+            <div class="w-10 h-10 rounded-xl bg-brand-700/10 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 flex items-center justify-center mb-4">
+              <i data-lucide="heart-handshake" class="w-5 h-5"></i>
+            </div>
+            <div class="text-xs font-semibold uppercase tracking-wide text-brand-700 dark:text-brand-400">Community Service</div>
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-1">Volunteer Experience</h3>
+            <ul class="mt-4 space-y-4">
+              <li class="border-l-2 border-brand-700 pl-3.5">
+                <div class="text-sm font-bold text-slate-900 dark:text-white">AIDS Walk New York</div>
+                <div class="text-xs font-medium text-brand-700 dark:text-brand-300">GMHC &middot; Team Accenture</div>
+                <p class="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+                  Participated and fundraised with Team Accenture supporting GMHC&rsquo;s community programs.
+                </p>
+                <ul class="mt-2 space-y-1 text-xs text-slate-600 dark:text-slate-400">
+                  <li class="flex items-baseline gap-1.5">
+                    <span class="font-semibold text-slate-800 dark:text-slate-200 shrink-0">May 18, 2025</span>
+                    <span>&middot; Central Park, New York, NY</span>
+                  </li>
+                  <li class="flex items-baseline gap-1.5">
+                    <span class="font-semibold text-slate-800 dark:text-slate-200 shrink-0">May 19, 2024</span>
+                    <span>&middot; Central Park, New York, NY</span>
+                  </li>
+                </ul>
+              </li>
+              <li class="border-l-2 border-brand-700 pl-3.5">
+                <div class="text-sm font-bold text-slate-900 dark:text-white">Community Tree Plantings</div>
+                <div class="text-xs font-medium text-brand-700 dark:text-brand-300">NJ Tree Foundation</div>
+                <p class="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+                  Volunteered in annual urban tree-planting events supporting neighborhood greening.
+                </p>
+                <ul class="mt-2 space-y-1 text-xs text-slate-600 dark:text-slate-400">
+                  <li class="flex items-baseline gap-1.5">
+                    <span class="font-semibold text-slate-800 dark:text-slate-200 shrink-0">Oct 5, 2024</span>
+                    <span>&middot; Goldsmith Avenue, Newark, NJ</span>
+                  </li>
+                  <li class="flex items-baseline gap-1.5">
+                    <span class="font-semibold text-slate-800 dark:text-slate-200 shrink-0">Oct 14, 2023</span>
+                    <span>&middot; 30 Pomona Ave, Newark, NJ</span>
+                  </li>
+                </ul>
+              </li>
+              <li class="border-l-2 border-brand-700 pl-3.5">
+                <div class="text-sm font-bold text-slate-900 dark:text-white">Intern Day of Impact</div>
+                <div class="text-xs font-medium text-brand-700 dark:text-brand-300">AT&amp;T</div>
+                <p class="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+                  Volunteered as an AT&amp;T representative supporting local food distribution efforts.
+                </p>
+                <ul class="mt-2 space-y-1 text-xs text-slate-600 dark:text-slate-400">
+                  <li class="flex items-baseline gap-1.5">
+                    <span class="font-semibold text-slate-800 dark:text-slate-200 shrink-0">Jun 28, 2018</span>
+                    <span>&middot; Capital Area Food Bank, Washington, D.C.</span>
+                  </li>
+                </ul>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
+      <div class="rounded-3xl bg-brand-700 dark:bg-brand-900 text-white overflow-hidden shadow-xl">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 p-6 sm:p-10 items-center">
+          <div class="lg:col-span-7 space-y-5">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-brand-200">Contact</span>
+              <h2 class="text-2xl sm:text-3xl font-extrabold mt-1">Let's Connect</h2>
+              <p class="text-sm sm:text-base text-brand-100 mt-2 max-w-xl leading-relaxed">
+                Open to conversations around financial analytics, capital projects modernization, PMO tooling architecture, and enterprise BI leadership.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <!-- Domain Email -->
+              <div class="rounded-2xl bg-white/10 border border-white/15 p-4 flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-xs font-semibold text-brand-200 uppercase tracking-wide">Domain Email</div>
+                  <a href="mailto:email@anthonybrusca.com" class="text-sm font-semibold text-white hover:underline break-all block mt-0.5">
+                    email@AnthonyBrusca.com
+                  </a>
+                </div>
+                <button type="button" data-copy="email@AnthonyBrusca.com" class="copy-btn no-print p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white shrink-0 transition-colors" aria-label="Copy email@AnthonyBrusca.com">
+                  <i data-lucide="copy" class="w-4 h-4"></i>
+                </button>
+              </div>
+
+              <!-- Gmail -->
+              <div class="rounded-2xl bg-white/10 border border-white/15 p-4 flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-xs font-semibold text-brand-200 uppercase tracking-wide">Direct Email</div>
+                  <a href="mailto:ABrusca1105@gmail.com" class="text-sm font-semibold text-white hover:underline break-all block mt-0.5">
+                    ABrusca1105@gmail.com
+                  </a>
+                </div>
+                <button type="button" data-copy="ABrusca1105@gmail.com" class="copy-btn no-print p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white shrink-0 transition-colors" aria-label="Copy ABrusca1105@gmail.com">
+                  <i data-lucide="copy" class="w-4 h-4"></i>
+                </button>
+              </div>
+
+              <!-- Phone -->
+              <div class="rounded-2xl bg-white/10 border border-white/15 p-4 flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-xs font-semibold text-brand-200 uppercase tracking-wide">Phone</div>
+                  <a href="tel:9088223434" class="text-sm font-semibold text-white hover:underline block mt-0.5">
+                    (908) 822-3434
+                  </a>
+                </div>
+                <button type="button" data-copy="(908) 822-3434" class="copy-btn no-print p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white shrink-0 transition-colors" aria-label="Copy phone number">
+                  <i data-lucide="copy" class="w-4 h-4"></i>
+                </button>
+              </div>
+
+              <!-- LinkedIn -->
+              <div class="rounded-2xl bg-white/10 border border-white/15 p-4 flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-xs font-semibold text-brand-200 uppercase tracking-wide">LinkedIn</div>
+                  <a href="https://www.linkedin.com/in/anthonybrusca" target="_blank" rel="noopener noreferrer" class="text-sm font-semibold text-white hover:underline break-all block mt-0.5">
+                    linkedin.com/in/anthonybrusca
+                  </a>
+                </div>
+                <a href="https://www.linkedin.com/in/anthonybrusca" target="_blank" rel="noopener noreferrer" class="no-print p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white shrink-0 transition-colors" aria-label="Open LinkedIn profile">
+                  <i data-lucide="external-link" class="w-4 h-4"></i>
+                </a>
+              </div>
+            </div>
+
+            <div class="pt-1 no-print">
+              <a href="Anthony_Brusca_Resume_2026-12-07.pdf" download="Anthony_Brusca_Resume_2026-12-07.pdf" class="download-resume-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-brand-800 hover:bg-brand-50 text-sm font-bold shadow-sm transition-colors">
+                <i data-lucide="file-down" class="w-4 h-4"></i>
+                <span>Download Latest Resume (PDF — Dec 2026)</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 flex flex-col items-center lg:items-end">
+            <div class="rounded-2xl bg-white/10 border border-white/20 p-3 max-w-[220px] backdrop-blur-sm">
+              <img
+                src="headshot.jpg"
+                alt="Anthony Brusca"
+                class="w-full h-auto rounded-xl object-cover aspect-[4/5]"
+              />
+              <div class="text-center mt-3">
+                <div class="font-bold text-sm text-white">Anthony Brusca</div>
+                <div class="text-xs text-brand-200">New Jersey &middot; anthonybrusca.com</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-200 dark:border-slate-800 py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div>&copy; 2026 Anthony Brusca. All rights reserved.</div>
+      <div class="flex items-center gap-4">
+        <a href="#overview" class="hover:text-brand-700 dark:hover:text-brand-300 transition-colors">Back to top</a>
+        <span>&middot;</span>
+        <a href="https://www.anthonybrusca.com" target="_blank" rel="noopener noreferrer" class="hover:text-brand-700 dark:hover:text-brand-300 transition-colors">www.anthonybrusca.com</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 pointer-events-none"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
