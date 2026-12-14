@@ -942,6 +942,14 @@
     syncResumePdfLinks();
     wireDataControls();
     renderAll();
+
+    // If the visitor landed directly on a section hash (e.g., #education), re-scroll after async render
+    if (window.location.hash) {
+      const target = document.querySelector(window.location.hash);
+      if (target) {
+        requestAnimationFrame(() => target.scrollIntoView());
+      }
+    }
   }
 
   init();
