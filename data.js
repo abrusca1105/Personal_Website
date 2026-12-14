@@ -59,6 +59,41 @@
     return `${monthNames[monthIdx]} ${day}, ${year}`;
   }
 
+  function parseIsoToMs(iso, isEnd) {
+    if (iso == null || iso === '') {
+      return isEnd ? Date.now() : null;
+    }
+    const str = String(iso).trim();
+    const match = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/.exec(str);
+    if (!match) return null;
+
+    const year = parseInt(match[1], 10);
+    const month = match[2] ? parseInt(match[2], 10) : null;
+    const day = match[3] ? parseInt(match[3], 10) : null;
+
+    if (month == null) {
+      return isEnd ? Date.UTC(year, 11, 31) : Date.UTC(year, 0, 1);
+    }
+    if (day == null) {
+      return isEnd ? Date.UTC(year, month, 0) : Date.UTC(year, month - 1, 1);
+    }
+    return Date.UTC(year, month - 1, day);
+  }
+
+  function formatDuration(startMs, endMs) {
+    if (startMs == null || endMs == null || endMs < startMs) return '';
+    const totalMonths = Math.max(
+      1,
+      Math.round((endMs - startMs) / (1000 * 60 * 60 * 24 * 30.4375))
+    );
+    const years = Math.floor(totalMonths / 12);
+    const months = totalMonths % 12;
+    const parts = [];
+    if (years > 0) parts.push(`${years} ${years === 1 ? 'yr' : 'yrs'}`);
+    if (months > 0) parts.push(`${months} ${months === 1 ? 'mo' : 'mos'}`);
+    return parts.join(' ');
+  }
+
   function formatIsoRange(startIso, endIso, options) {
     const opts = options || {};
     const startText = formatIsoDate(startIso, opts);
@@ -131,10 +166,15 @@
     const roleMap = new Map();
     const roles = rawRoles.map((role) => {
       const endDate = role.endDate === undefined ? null : role.endDate;
+      const startMs = parseIsoToMs(role.startDate, false);
+      const endMs = parseIsoToMs(endDate, true);
       const normalized = {
         ...role,
         startDate: role.startDate || null,
         endDate,
+        startMs,
+        endMs,
+        duration: formatDuration(startMs, endMs),
         dates: role.dates || formatIsoRange(role.startDate, endDate),
         current: typeof role.current === 'boolean' ? role.current : !endDate,
         categories: Array.isArray(role.categories) ? role.categories : [],
@@ -246,6 +286,7 @@
             : '');
         return {
           ...cert,
+          issuedMs: parseIsoToMs(cert.issuedDate, false),
           issued,
           validity,
           tags: Array.isArray(cert.tags) ? cert.tags : []
@@ -268,6 +309,8 @@
       }
       return {
         ...edu,
+        startMs: parseIsoToMs(edu.startDate, false),
+        endMs: parseIsoToMs(edu.endDate, true),
         dates,
         details: Array.isArray(edu.details) ? edu.details : []
       };

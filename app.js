@@ -12,6 +12,7 @@
     category: 'all',
     searchQuery: '',
     activeSkill: null,
+    timelineRange: 'postgrad',
     expandedRoles: new Set(),
     darkMode: false
   };
@@ -460,6 +461,401 @@
     });
   }
 
+  /* ---- Jump-to-Role Helper (shared by Timeline & Featured Projects) ---- */
+  function jumpToRole(roleId) {
+    const filteredIds = new Set(getFilteredRoles().map((r) => r.id));
+    if (!filteredIds.has(roleId)) {
+      state.category = 'all';
+      state.activeSkill = null;
+      state.searchQuery = '';
+      const searchInput = document.getElementById('experience-search');
+      const clearBtn = document.getElementById('clear-search-btn');
+      if (searchInput) searchInput.value = '';
+      if (clearBtn) clearBtn.classList.add('hidden');
+    }
+    state.expandedRoles.add(roleId);
+    renderAll();
+    const target = document.getElementById(`role-${roleId}`);
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      target.classList.remove('role-flash');
+      void target.offsetWidth;
+      target.classList.add('role-flash');
+    }
+  }
+
+  /* ---- Interactive Visual Career Timeline ---- */
+  const TIMELINE_CATEGORY_META = {
+    'pmo-consulting': {
+      label: 'PMO & Consulting',
+      bar: 'bg-brand-700 hover:bg-brand-800 text-white border-brand-800/40',
+      dot: 'bg-brand-700'
+    },
+    'data-finance': {
+      label: 'Data & Finance',
+      bar: 'bg-teal-600 hover:bg-teal-700 text-white border-teal-700/40',
+      dot: 'bg-teal-600'
+    },
+    'systems-it': {
+      label: 'Systems & IT',
+      bar: 'bg-indigo-600 hover:bg-indigo-700 text-white border-indigo-700/40',
+      dot: 'bg-indigo-600'
+    },
+    'early-career': {
+      label: 'Early Career',
+      bar: 'bg-slate-500 hover:bg-slate-600 dark:bg-slate-600 dark:hover:bg-slate-500 text-white border-slate-600/30',
+      dot: 'bg-slate-500'
+    }
+  };
+
+  function getTimelineCategory(role) {
+    if (state.category !== 'all' && role.categories.includes(state.category)) {
+      return state.category;
+    }
+    const priority = ['pmo-consulting', 'data-finance', 'systems-it', 'early-career'];
+    for (let i = 0; i < priority.length; i++) {
+      if (role.categories.includes(priority[i])) return priority[i];
+    }
+    return 'early-career';
+  }
+
+  function renderTimeline() {
+    const container = document.getElementById('career-timeline');
+    if (!container) return;
+
+    const validRoles = DATA.roles.filter((r) => r.startMs != null && r.endMs != null);
+    if (!validRoles.length) {
+      container.innerHTML = '';
+      return;
+    }
+
+    const filteredIds = new Set(getFilteredRoles().map((r) => r.id));
+    const hasActiveFilter =
+      state.category !== 'all' ||
+      state.searchQuery.trim() !== '' ||
+      state.activeSkill !== null;
+
+    const postGradCutoffMs = Date.UTC(2019, 8, 1); // Sep 1, 2019 (first post-grad role)
+    const hasMatchingPostGrad = validRoles.some(
+      (r) => filteredIds.has(r.id) && r.endMs >= postGradCutoffMs
+    );
+    const effectiveRange =
+      state.timelineRange === 'postgrad' &&
+      (state.category === 'early-career' || (hasActiveFilter && filteredIds.size > 0 && !hasMatchingPostGrad))
+        ? 'full'
+        : state.timelineRange;
+
+    const nowMs = Date.now();
+    const minRoleMs = Math.min(...validRoles.map((r) => r.startMs));
+    const minEduMs = DATA.education.length
+      ? Math.min(...DATA.education.filter((e) => e.startMs != null).map((e) => e.startMs))
+      : minRoleMs;
+    const minMs = effectiveRange === 'postgrad' ? postGradCutoffMs : Math.min(minRoleMs, minEduMs);
+    const maxMs = nowMs;
+    const totalSpan = Math.max(1, maxMs - minMs);
+
+    const toPct = (ms) => Math.max(0, Math.min(100, ((ms - minMs) / totalSpan) * 100));
+
+    // Visible roles within the selected window
+    const windowRoles = validRoles
+      .filter((r) => r.endMs > minMs)
+      .sort((a, b) => a.startMs - b.startMs);
+
+    // Greedy interval packing into non-overlapping horizontal lanes
+    const lanes = [];
+    windowRoles.forEach((role) => {
+      const clippedStart = Math.max(role.startMs, minMs);
+      let placed = false;
+      for (let i = 0; i < lanes.length; i++) {
+        const last = lanes[i][lanes[i].length - 1];
+        if (clippedStart >= last.endMs - 1000 * 60 * 60 * 24 * 5) {
+          lanes[i].push(role);
+          placed = true;
+          break;
+        }
+      }
+      if (!placed) {
+        lanes.push([role]);
+      }
+    });
+
+    // Year gridlines & ticks
+    const startYear = new Date(minMs).getUTCFullYear();
+    const endYear = new Date(maxMs).getUTCFullYear();
+    const years = [];
+    for (let y = startYear; y <= endYear; y++) {
+      const yMs = Date.UTC(y, 0, 1);
+      if (yMs >= minMs && yMs <= maxMs) {
+        const leftPct = toPct(yMs);
+        if (leftPct >= 2 && leftPct <= 96) {
+          years.push({ year: y, leftPct });
+        }
+      }
+    }
+
+    const gridLinesHtml = years
+      .map(
+        (y) =>
+          `<div class="absolute top-0 bottom-0 border-l border-dashed border-slate-200 dark:border-slate-800 pointer-events-none" style="left:${y.leftPct.toFixed(2)}%"></div>`
+      )
+      .join('');
+
+    const yearLabelsHtml = years
+      .map(
+        (y) =>
+          `<span class="absolute top-0 -translate-x-1/2 text-[11px] font-semibold text-slate-400 dark:text-slate-500 select-none" style="left:${y.leftPct.toFixed(2)}%">${y.year}</span>`
+      )
+      .join('');
+
+    // Role track rows
+    const lanesHtml = lanes
+      .map(
+        (lane) => `
+      <div class="relative h-9">
+        ${lane
+          .map((role) => {
+            const leftPct = toPct(Math.max(role.startMs, minMs));
+            const rightPct = toPct(role.endMs);
+            const widthPct = Math.max(1.8, rightPct - leftPct);
+            const catKey = getTimelineCategory(role);
+            const meta = TIMELINE_CATEGORY_META[catKey] || TIMELINE_CATEGORY_META['early-career'];
+            const isMatch = filteredIds.has(role.id);
+            const dimCls = hasActiveFilter && !isMatch ? 'opacity-25 saturate-50' : 'shadow-sm';
+            const ringCls = hasActiveFilter && isMatch ? 'ring-2 ring-offset-1 ring-brand-500 dark:ring-offset-slate-900' : '';
+            const showLabel = widthPct >= 7;
+            const showCompany = widthPct >= 22;
+
+            return `
+              <button
+                type="button"
+                data-tl-role="${escapeHtml(role.id)}"
+                data-tl-title="${escapeHtml(role.title)}"
+                data-tl-sub="${escapeHtml(role.company)}"
+                data-tl-dates="${escapeHtml(role.dates)}"
+                data-tl-duration="${escapeHtml(role.duration)}"
+                data-tl-dot="${escapeHtml(meta.dot)}"
+                aria-label="${escapeHtml(`${role.title} at ${role.company}, ${role.dates} (${role.duration})`)}"
+                style="left:${leftPct.toFixed(2)}%; width:${widthPct.toFixed(2)}%;"
+                class="tl-bar absolute top-0.5 bottom-0.5 rounded-lg border px-2 flex items-center gap-1.5 overflow-hidden text-left transition-all duration-150 cursor-pointer focus:z-20 hover:z-20 hover:brightness-110 ${meta.bar} ${dimCls} ${ringCls}"
+              >
+                ${
+                  role.current
+                    ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-300 shrink-0"></span>'
+                    : ''
+                }
+                ${
+                  showLabel
+                    ? `<span class="text-[11px] font-semibold truncate">${escapeHtml(role.title)}${
+                        showCompany
+                          ? `<span class="opacity-80 font-normal"> · ${escapeHtml(role.company)}</span>`
+                          : ''
+                      }</span>`
+                    : ''
+                }
+              </button>`;
+          })
+          .join('')}
+      </div>`
+      )
+      .join('');
+
+    // Education & Certification milestones row
+    const eduBarsHtml = DATA.education
+      .filter((edu) => edu.startMs != null && edu.endMs != null && edu.endMs > minMs)
+      .map((edu) => {
+        const leftPct = toPct(Math.max(edu.startMs, minMs));
+        const rightPct = toPct(edu.endMs);
+        const widthPct = Math.max(4, rightPct - leftPct);
+        return `
+          <a
+            href="#education"
+            data-tl-milestone="true"
+            data-tl-title="${escapeHtml(edu.institution)}"
+            data-tl-sub="B.S.B.A. IT Mgmt · Minor in Economics"
+            data-tl-dates="${escapeHtml(edu.dates)}"
+            data-tl-duration="${escapeHtml(edu.gpaValue ? `${edu.gpaValue} GPA` : '')}"
+            data-tl-dot="bg-emerald-600"
+            style="left:${leftPct.toFixed(2)}%; width:${widthPct.toFixed(2)}%;"
+            class="tl-milestone absolute top-0.5 bottom-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300/80 dark:border-emerald-700/70 px-2 flex items-center gap-1.5 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors overflow-hidden"
+          >
+            <i data-lucide="graduation-cap" class="w-3 h-3 shrink-0"></i>
+            <span class="text-[11px] font-semibold truncate">${escapeHtml(edu.institution)} · B.S.B.A.</span>
+          </a>`;
+      })
+      .join('');
+
+    const certMarkersHtml = DATA.certifications
+      .filter((cert) => cert.issuedMs != null && cert.issuedMs >= minMs && cert.issuedMs <= maxMs)
+      .map((cert) => {
+        const leftPct = toPct(cert.issuedMs);
+        const alignCls =
+          leftPct > 82 ? '-translate-x-full' : leftPct < 15 ? 'translate-x-0' : '-translate-x-1/2';
+        return `
+          <a
+            href="#certifications"
+            data-tl-milestone="true"
+            data-tl-title="${escapeHtml(cert.name)}"
+            data-tl-sub="${escapeHtml(cert.issuer)}"
+            data-tl-dates="${escapeHtml(cert.validity || cert.issued)}"
+            data-tl-duration="${escapeHtml(cert.status || 'Certified')}"
+            data-tl-dot="bg-amber-500"
+            style="left:${leftPct.toFixed(2)}%;"
+            class="tl-milestone absolute top-0.5 bottom-0.5 ${alignCls} inline-flex items-center gap-1 px-2 rounded-md bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700/80 text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-colors whitespace-nowrap z-10"
+          >
+            <i data-lucide="badge-check" class="w-3 h-3 text-amber-600 dark:text-amber-400 shrink-0"></i>
+            <span class="text-[11px] font-bold">PMI CAPM&reg;</span>
+          </a>`;
+      })
+      .join('');
+
+    const legendItems = ['pmo-consulting', 'data-finance', 'systems-it', 'early-career']
+      .filter((key) => effectiveRange === 'full' || key !== 'early-career' || windowRoles.some((r) => getTimelineCategory(r) === 'early-career'))
+      .map((key) => {
+        const meta = TIMELINE_CATEGORY_META[key];
+        const active = state.category === key;
+        const cls = active
+          ? 'bg-slate-200/80 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold'
+          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200';
+        return `
+          <button type="button" data-tl-legend="${key}" class="tl-legend-btn inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] transition-colors ${cls}">
+            <span class="w-2.5 h-2.5 rounded-sm ${meta.dot}"></span>
+            <span>${meta.label}</span>
+          </button>`;
+      })
+      .join('');
+
+    const defaultReadoutHtml = `
+      <span class="inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+        <i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5 text-brand-700 dark:text-brand-400 shrink-0"></i>
+        <span>Hover any bar for exact dates &amp; tenure &middot; Click to jump directly to that role</span>
+      </span>`;
+
+    container.innerHTML = `
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+              <i data-lucide="gantt-chart" class="w-3.5 h-3.5 text-brand-700 dark:text-brand-400"></i>
+              Career Timeline
+            </span>
+            <span class="text-slate-300 dark:text-slate-700 hidden sm:inline">|</span>
+            <div class="flex flex-wrap items-center gap-1 no-print">
+              ${legendItems}
+            </div>
+          </div>
+
+          <div class="inline-flex items-center self-start sm:self-auto rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-xs font-semibold no-print" role="group" aria-label="Timeline date range">
+            <button type="button" data-tl-range="postgrad" class="tl-range-btn px-2.5 py-1 rounded-md transition-colors ${
+              effectiveRange === 'postgrad'
+                ? 'bg-white dark:bg-slate-900 text-brand-700 dark:text-brand-300 shadow-sm'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }">
+              Post-Grad (2019–Present)
+            </button>
+            <button type="button" data-tl-range="full" class="tl-range-btn px-2.5 py-1 rounded-md transition-colors ${
+              effectiveRange === 'full'
+                ? 'bg-white dark:bg-slate-900 text-brand-700 dark:text-brand-300 shadow-sm'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }">
+              Full Archive (2015–Present)
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto pb-1">
+          <div class="min-w-[660px]">
+            <!-- Year Axis -->
+            <div class="relative h-5 mb-1.5">
+              ${yearLabelsHtml}
+            </div>
+
+            <!-- Role Lanes + Gridlines -->
+            <div class="relative rounded-xl bg-slate-50/80 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-800/80 py-2 px-0.5 space-y-1.5">
+              ${gridLinesHtml}
+              ${lanesHtml}
+              ${
+                eduBarsHtml || certMarkersHtml
+                  ? `<div class="relative h-7 mt-1.5 pt-1 border-t border-slate-200/70 dark:border-slate-800/80">
+                       ${eduBarsHtml}
+                       ${certMarkersHtml}
+                     </div>`
+                  : ''
+              }
+            </div>
+          </div>
+        </div>
+
+        <div id="timeline-readout" class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-xs min-h-[24px] flex flex-wrap items-center justify-between gap-2 no-print">
+          ${defaultReadoutHtml}
+        </div>
+      </div>
+    `;
+
+    const readout = document.getElementById('timeline-readout');
+
+    const showItemReadout = (el, actionLabel) => {
+      if (!readout) return;
+      const title = el.getAttribute('data-tl-title') || '';
+      const sub = el.getAttribute('data-tl-sub') || '';
+      const dates = el.getAttribute('data-tl-dates') || '';
+      const duration = el.getAttribute('data-tl-duration') || '';
+      const dot = el.getAttribute('data-tl-dot') || 'bg-brand-700';
+
+      readout.innerHTML = `
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-700 dark:text-slate-200">
+          <span class="w-2.5 h-2.5 rounded-sm ${escapeHtml(dot)} shrink-0"></span>
+          <span class="font-bold text-slate-900 dark:text-white">${escapeHtml(title)}</span>
+          ${sub ? `<span class="text-slate-400">&middot;</span><span class="font-medium text-brand-700 dark:text-brand-300">${escapeHtml(sub)}</span>` : ''}
+          ${dates ? `<span class="text-slate-400">&middot;</span><span class="text-slate-600 dark:text-slate-400">${escapeHtml(dates)}</span>` : ''}
+          ${duration ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-300">${escapeHtml(duration)}</span>` : ''}
+        </div>
+        <span class="text-[11px] font-semibold text-brand-700 dark:text-brand-300">${escapeHtml(actionLabel)}</span>
+      `;
+    };
+
+    const resetReadout = () => {
+      if (!readout) return;
+      readout.innerHTML = defaultReadoutHtml;
+      lucide.createIcons();
+    };
+
+    container.querySelectorAll('.tl-bar').forEach((btn) => {
+      btn.addEventListener('mouseenter', () => showItemReadout(btn, 'Click to jump to role →'));
+      btn.addEventListener('focus', () => showItemReadout(btn, 'Press Enter to jump to role →'));
+      btn.addEventListener('mouseleave', resetReadout);
+      btn.addEventListener('blur', resetReadout);
+      btn.addEventListener('click', () => {
+        jumpToRole(btn.getAttribute('data-tl-role'));
+      });
+    });
+
+    container.querySelectorAll('.tl-milestone').forEach((link) => {
+      link.addEventListener('mouseenter', () => showItemReadout(link, 'Click to jump to section →'));
+      link.addEventListener('focus', () => showItemReadout(link, 'Press Enter to jump to section →'));
+      link.addEventListener('mouseleave', resetReadout);
+      link.addEventListener('blur', resetReadout);
+    });
+
+    container.querySelectorAll('.tl-range-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextRange = btn.getAttribute('data-tl-range');
+        state.timelineRange = nextRange;
+        if (nextRange === 'postgrad' && state.category === 'early-career') {
+          state.category = 'all';
+        }
+        renderAll();
+      });
+    });
+
+    container.querySelectorAll('.tl-legend-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cat = btn.getAttribute('data-tl-legend');
+        state.category = state.category === cat ? 'all' : cat;
+        renderAll();
+      });
+    });
+  }
+
   /* ---- Interactive Renderers ---- */
   function renderCategoryFilters() {
     const container = document.getElementById('category-filters');
@@ -676,20 +1072,7 @@
 
     grid.querySelectorAll('.jump-role-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const roleId = btn.getAttribute('data-jump-role');
-        state.category = 'all';
-        state.activeSkill = null;
-        state.searchQuery = '';
-        const searchInput = document.getElementById('experience-search');
-        const clearBtn = document.getElementById('clear-search-btn');
-        if (searchInput) searchInput.value = '';
-        if (clearBtn) clearBtn.classList.add('hidden');
-        state.expandedRoles.add(roleId);
-        renderAll();
-        const target = document.getElementById(`role-${roleId}`);
-        if (target) {
-          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
+        jumpToRole(btn.getAttribute('data-jump-role'));
       });
     });
 
@@ -831,6 +1214,7 @@
   }
 
   function renderAll() {
+    renderTimeline();
     renderCategoryFilters();
     renderExperience();
     renderProjects();
@@ -879,6 +1263,7 @@
     searchInput.addEventListener('input', (e) => {
       state.searchQuery = e.target.value;
       clearBtn.classList.toggle('hidden', state.searchQuery.length === 0);
+      renderTimeline();
       renderExperience();
       lucide.createIcons();
     });
@@ -886,6 +1271,7 @@
       state.searchQuery = '';
       searchInput.value = '';
       clearBtn.classList.add('hidden');
+      renderTimeline();
       renderExperience();
       lucide.createIcons();
     });

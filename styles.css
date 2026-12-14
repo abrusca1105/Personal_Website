@@ -15,6 +15,23 @@ body {
   width: 2px;
 }
 
+/* Subtle ring pulse when jumping to a role from the timeline or project cards */
+@keyframes roleTargetFlash {
+  0% {
+    box-shadow: 0 0 0 0 rgba(0, 68, 132, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(0, 68, 132, 0.18);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(0, 68, 132, 0);
+  }
+}
+
+.role-flash {
+  animation: roleTargetFlash 1.2s ease-out;
+}
+
 /* Smooth focus rings for keyboard navigation */
 a:focus-visible,
 button:focus-visible,
