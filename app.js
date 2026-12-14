@@ -541,17 +541,27 @@
       state.searchQuery.trim() !== '' ||
       state.activeSkill !== null;
 
-    const postGradCutoffMs = Date.UTC(2019, 8, 1); // Sep 1, 2019 (first post-grad role)
-    const hasMatchingPostGrad = validRoles.some(
-      (r) => filteredIds.has(r.id) && r.endMs >= postGradCutoffMs
-    );
-    const effectiveRange =
-      state.timelineRange === 'postgrad' &&
-      (state.category === 'early-career' ||
+    const postGradCutoffMs = Date.UTC(2019, 8, 1); // Sep 1, 2019 (first post-undergrad role)
+    const collegeCutoffMs = Date.UTC(2015, 8, 1); // Sep 1, 2015 (start of Seton Hall B.S.B.A.)
+    const matchingRoles = validRoles.filter((r) => filteredIds.has(r.id));
+    const hasMatchingPostGrad = matchingRoles.some((r) => r.endMs >= postGradCutoffMs);
+    const hasMatchingPreCollege = matchingRoles.some((r) => r.endMs < collegeCutoffMs);
+
+    let effectiveRange = state.timelineRange;
+    if (effectiveRange === 'postgrad') {
+      if (state.category === 'early-career' || (hasActiveFilter && hasMatchingPreCollege)) {
+        effectiveRange = 'full';
+      } else if (
         state.category === 'on-campus' ||
-        (hasActiveFilter && filteredIds.size > 0 && !hasMatchingPostGrad))
-        ? 'full'
-        : state.timelineRange;
+        (hasActiveFilter && matchingRoles.length > 0 && !hasMatchingPostGrad)
+      ) {
+        effectiveRange = 'college';
+      }
+    } else if (effectiveRange === 'college') {
+      if (state.category === 'early-career' || (hasActiveFilter && hasMatchingPreCollege)) {
+        effectiveRange = 'full';
+      }
+    }
 
     const nowMs = Date.now();
     const minRoleMs = Math.min(...validRoles.map((r) => r.startMs));
@@ -560,7 +570,12 @@
       : minRoleMs;
     const fullMinMs = Math.min(minRoleMs, minEduMs);
     const fullStartYear = new Date(fullMinMs).getUTCFullYear();
-    const minMs = effectiveRange === 'postgrad' ? postGradCutoffMs : fullMinMs;
+    const minMs =
+      effectiveRange === 'postgrad'
+        ? postGradCutoffMs
+        : effectiveRange === 'college'
+          ? collegeCutoffMs
+          : fullMinMs;
     const maxMs = nowMs;
     const totalSpan = Math.max(1, maxMs - minMs);
 
@@ -830,9 +845,9 @@
       .join('');
 
     const legendKeys =
-      effectiveRange === 'full'
-        ? ['consulting', 'solar-om', 'early-career', 'on-campus']
-        : ['consulting', 'solar-om'];
+      effectiveRange === 'postgrad'
+        ? ['consulting', 'solar-om']
+        : ['consulting', 'solar-om', 'early-career', 'on-campus'];
 
     const legendItems = legendKeys
       .map((key) => {
@@ -851,7 +866,7 @@
 
     const milestoneLegendHtml = `
       ${
-        effectiveRange === 'full'
+        effectiveRange !== 'postgrad'
           ? `<a href="#education" class="inline-flex items-center gap-1.5 px-1.5 py-0.5 text-[11px] text-slate-600 dark:text-slate-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors">
                <span class="w-2.5 h-2.5 rounded-sm bg-emerald-500/80 border border-emerald-600/40"></span>
                <span>Education</span>
@@ -884,20 +899,27 @@
             </div>
           </div>
 
-          <div class="inline-flex items-center self-start sm:self-auto rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-xs font-semibold no-print" role="group" aria-label="Timeline date range">
-            <button type="button" data-tl-range="postgrad" class="tl-range-btn px-2.5 py-1 rounded-md transition-colors ${
+          <div class="inline-flex flex-wrap items-center self-start sm:self-auto rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-xs font-semibold no-print" role="group" aria-label="Timeline era">
+            <button type="button" data-tl-range="postgrad" title="2019–Present" class="tl-range-btn px-2.5 py-1 rounded-md transition-colors ${
               effectiveRange === 'postgrad'
                 ? 'bg-white dark:bg-slate-900 text-brand-700 dark:text-brand-300 shadow-sm'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }">
-              Post-Grad (2019–Present)
+              Post Undergrad
             </button>
-            <button type="button" data-tl-range="full" class="tl-range-btn px-2.5 py-1 rounded-md transition-colors ${
+            <button type="button" data-tl-range="college" title="2015–Present" class="tl-range-btn px-2.5 py-1 rounded-md transition-colors ${
+              effectiveRange === 'college'
+                ? 'bg-white dark:bg-slate-900 text-brand-700 dark:text-brand-300 shadow-sm'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }">
+              College and Beyond
+            </button>
+            <button type="button" data-tl-range="full" title="${fullStartYear}–Present" class="tl-range-btn px-2.5 py-1 rounded-md transition-colors ${
               effectiveRange === 'full'
                 ? 'bg-white dark:bg-slate-900 text-brand-700 dark:text-brand-300 shadow-sm'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }">
-              Full Archive (${fullStartYear}–Present)
+              Full Archive
             </button>
           </div>
         </div>
@@ -997,6 +1019,8 @@
           nextRange === 'postgrad' &&
           (state.category === 'early-career' || state.category === 'on-campus')
         ) {
+          state.category = 'all';
+        } else if (nextRange === 'college' && state.category === 'early-career') {
           state.category = 'all';
         }
         renderAll();
@@ -1625,8 +1649,9 @@
     state.expandedRoles = new Set(DATA.defaultExpandedRoleIds);
     try {
       const params = new URLSearchParams(window.location.search);
-      if (params.get('timeline') === 'full') {
-        state.timelineRange = 'full';
+      const tlParam = params.get('timeline');
+      if (tlParam === 'full' || tlParam === 'college' || tlParam === 'postgrad') {
+        state.timelineRange = tlParam;
       }
     } catch (e) {
       // Ignore URL parsing errors
