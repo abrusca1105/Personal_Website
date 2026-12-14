@@ -486,37 +486,34 @@
 
   /* ---- Interactive Visual Career Timeline ---- */
   const TIMELINE_CATEGORY_META = {
-    'pmo-consulting': {
-      label: 'PMO & Consulting',
+    consulting: {
+      label: 'Consulting',
       bar: 'bg-brand-700 hover:bg-brand-800 text-white border-brand-800/40',
       dot: 'bg-brand-700'
     },
-    'data-finance': {
-      label: 'Data & Finance',
+    'solar-om': {
+      label: 'Solar O&M',
       bar: 'bg-teal-600 hover:bg-teal-700 text-white border-teal-700/40',
       dot: 'bg-teal-600'
     },
-    'systems-it': {
-      label: 'Systems & IT',
+    'early-career': {
+      label: 'Early Career',
       bar: 'bg-indigo-600 hover:bg-indigo-700 text-white border-indigo-700/40',
       dot: 'bg-indigo-600'
     },
-    'early-career': {
-      label: 'Early Career',
+    'on-campus': {
+      label: 'On-Campus',
       bar: 'bg-slate-500 hover:bg-slate-600 dark:bg-slate-600 dark:hover:bg-slate-500 text-white border-slate-600/30',
       dot: 'bg-slate-500'
     }
   };
 
   function getTimelineCategory(role) {
-    if (state.category !== 'all' && role.categories.includes(state.category)) {
-      return state.category;
-    }
-    const priority = ['pmo-consulting', 'data-finance', 'systems-it', 'early-career'];
+    const priority = ['consulting', 'solar-om', 'early-career', 'on-campus'];
     for (let i = 0; i < priority.length; i++) {
       if (role.categories.includes(priority[i])) return priority[i];
     }
-    return 'early-career';
+    return 'on-campus';
   }
 
   function renderTimeline() {
@@ -541,7 +538,9 @@
     );
     const effectiveRange =
       state.timelineRange === 'postgrad' &&
-      (state.category === 'early-career' || (hasActiveFilter && filteredIds.size > 0 && !hasMatchingPostGrad))
+      (state.category === 'early-career' ||
+        state.category === 'on-campus' ||
+        (hasActiveFilter && filteredIds.size > 0 && !hasMatchingPostGrad))
         ? 'full'
         : state.timelineRange;
 
@@ -684,32 +683,58 @@
       })
       .join('');
 
-    const certMarkersHtml = DATA.certifications
-      .filter((cert) => cert.issuedMs != null && cert.issuedMs >= minMs && cert.issuedMs <= maxMs)
+    const visibleCerts = DATA.certifications.filter(
+      (cert) => cert.issuedMs != null && cert.issuedMs >= minMs && cert.issuedMs <= maxMs
+    );
+
+    const certGuideLinesHtml = visibleCerts
       .map((cert) => {
         const leftPct = toPct(cert.issuedMs);
-        const alignCls =
-          leftPct > 82 ? '-translate-x-full' : leftPct < 15 ? 'translate-x-0' : '-translate-x-1/2';
+        return `<div class="absolute top-0 bottom-0 border-l border-dashed border-amber-400/80 dark:border-amber-500/50 pointer-events-none" style="left:${leftPct.toFixed(2)}%"></div>`;
+      })
+      .join('');
+
+    const certMarkersHtml = visibleCerts
+      .map((cert) => {
+        const leftPct = toPct(cert.issuedMs);
+        const labelOnLeft = leftPct > 80;
+        const shortDate = cert.issued ? cert.issued.replace(/^([A-Za-z]{3})[a-z]*\s+\d+,\s+(\d{4})$/, '$1 $2') : '';
+        const issuedDisplay = cert.issued
+          ? `Issued ${cert.issued}${cert.validity ? ` · Valid ${cert.validity}` : ''}`
+          : cert.validity || '';
         return `
           <a
             href="#certifications"
             data-tl-milestone="true"
             data-tl-title="${escapeHtml(cert.name)}"
             data-tl-sub="${escapeHtml(cert.issuer)}"
-            data-tl-dates="${escapeHtml(cert.validity || cert.issued)}"
+            data-tl-dates="${escapeHtml(issuedDisplay)}"
             data-tl-duration="${escapeHtml(cert.status || 'Certified')}"
             data-tl-dot="bg-amber-500"
+            aria-label="${escapeHtml(`${cert.name}, issued ${cert.issued}`)}"
             style="left:${leftPct.toFixed(2)}%;"
-            class="tl-milestone absolute top-0.5 bottom-0.5 ${alignCls} inline-flex items-center gap-1 px-2 rounded-md bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700/80 text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-colors whitespace-nowrap z-10"
+            class="tl-milestone group absolute top-1/2 -translate-y-1/2 z-20 focus:outline-none"
           >
-            <i data-lucide="badge-check" class="w-3 h-3 text-amber-600 dark:text-amber-400 shrink-0"></i>
-            <span class="text-[11px] font-bold">PMI CAPM&reg;</span>
+            <span class="block w-2.5 h-2.5 -translate-x-1/2 rotate-45 bg-amber-500 group-hover:bg-amber-600 ring-2 ring-white dark:ring-slate-950 shadow-sm transition-transform group-hover:scale-125"></span>
+            <span class="absolute top-1/2 -translate-y-1/2 ${
+              labelOnLeft ? 'right-3' : 'left-3'
+            } inline-flex items-center gap-1 text-[11px] font-bold text-amber-800 dark:text-amber-300 group-hover:underline whitespace-nowrap">
+              <span>CAPM&reg;</span>${
+                shortDate
+                  ? `<span class="font-medium text-amber-700/80 dark:text-amber-400/80">&middot; ${escapeHtml(shortDate)}</span>`
+                  : ''
+              }
+            </span>
           </a>`;
       })
       .join('');
 
-    const legendItems = ['pmo-consulting', 'data-finance', 'systems-it', 'early-career']
-      .filter((key) => effectiveRange === 'full' || key !== 'early-career' || windowRoles.some((r) => getTimelineCategory(r) === 'early-career'))
+    const legendKeys =
+      effectiveRange === 'full'
+        ? ['consulting', 'solar-om', 'early-career', 'on-campus']
+        : ['consulting', 'solar-om'];
+
+    const legendItems = legendKeys
       .map((key) => {
         const meta = TIMELINE_CATEGORY_META[key];
         const active = state.category === key;
@@ -723,6 +748,20 @@
           </button>`;
       })
       .join('');
+
+    const milestoneLegendHtml = `
+      ${
+        effectiveRange === 'full'
+          ? `<a href="#education" class="inline-flex items-center gap-1.5 px-1.5 py-0.5 text-[11px] text-slate-600 dark:text-slate-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors">
+               <span class="w-2.5 h-2.5 rounded-sm bg-emerald-500/80 border border-emerald-600/40"></span>
+               <span>Education</span>
+             </a>`
+          : ''
+      }
+      <a href="#certifications" class="inline-flex items-center gap-1.5 px-1.5 py-0.5 text-[11px] text-slate-600 dark:text-slate-400 hover:text-amber-700 dark:hover:text-amber-300 transition-colors">
+        <span class="w-2 h-2 rotate-45 bg-amber-500"></span>
+        <span>Certification</span>
+      </a>`;
 
     const defaultReadoutHtml = `
       <span class="inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
@@ -741,6 +780,7 @@
             <span class="text-slate-300 dark:text-slate-700 hidden sm:inline">|</span>
             <div class="flex flex-wrap items-center gap-1 no-print">
               ${legendItems}
+              ${milestoneLegendHtml}
             </div>
           </div>
 
@@ -772,7 +812,10 @@
             <!-- Role Lanes + Gridlines -->
             <div class="relative rounded-xl bg-slate-50/80 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-800/80 py-2 px-0.5 space-y-1.5">
               ${gridLinesHtml}
-              ${lanesHtml}
+              ${certGuideLinesHtml}
+              <div class="relative z-10 space-y-1.5">
+                ${lanesHtml}
+              </div>
               ${
                 eduBarsHtml || certMarkersHtml
                   ? `<div class="relative h-7 mt-1.5 pt-1 border-t border-slate-200/70 dark:border-slate-800/80">
@@ -840,7 +883,10 @@
       btn.addEventListener('click', () => {
         const nextRange = btn.getAttribute('data-tl-range');
         state.timelineRange = nextRange;
-        if (nextRange === 'postgrad' && state.category === 'early-career') {
+        if (
+          nextRange === 'postgrad' &&
+          (state.category === 'early-career' || state.category === 'on-campus')
+        ) {
           state.category = 'all';
         }
         renderAll();

@@ -101,14 +101,14 @@ experienceSection:
 categories:
   - id: all
     label: All Roles
-  - id: data-finance
-    label: Data & Finance
-  - id: pmo-consulting
-    label: PMO & Consulting
-  - id: systems-it
-    label: Systems & IT
+  - id: consulting
+    label: Consulting
+  - id: solar-om
+    label: Solar O&M
   - id: early-career
     label: Early Career
+  - id: on-campus
+    label: On-Campus
 
 defaultExpandedRoleIds:
   - maxsolar-fda
@@ -125,7 +125,7 @@ roles:
     startDate: "2025-12-01"
     endDate: null
     categories:
-      - data-finance
+      - solar-om
     summary: >-
       Reporting directly to the CEO, CFO, and Chair to build enterprise
       financial dashboards, integrate multi-system operational data, and guide
@@ -161,8 +161,7 @@ roles:
     startDate: "2022-12-01"
     endDate: "2025-11-26"
     categories:
-      - pmo-consulting
-      - data-finance
+      - consulting
     summary: >-
       Advised multi-billion-dollar client engagements on PMIS architecture, led
       custom Azure DevOps & Power BI builds, and authored global SAP delivery
@@ -204,7 +203,7 @@ roles:
     startDate: "2021-10-13"
     endDate: "2022-11-30"
     categories:
-      - pmo-consulting
+      - consulting
     summary: >-
       Scrum Master and content developer for global SAP delivery methodology,
       building interactive VBA and Power BI tools for sales and solutioning
@@ -232,7 +231,7 @@ roles:
     startDate: "2021-01-01"
     endDate: "2021-09-30"
     categories:
-      - systems-it
+      - solar-om
     summary: >-
       Implemented Salesforce Field Service with automated billing/reporting
       integrations while concurrently leading the Google-to-Microsoft 365
@@ -263,8 +262,7 @@ roles:
     startDate: "2019-12-16"
     endDate: "2020-12-31"
     categories:
-      - data-finance
-      - systems-it
+      - solar-om
     summary: >-
       Built core operational databases, VBA automation tools, and company-wide
       RACI process documentation while co-leading the in-house Salesforce Field
@@ -294,6 +292,7 @@ roles:
     startDate: "2019-09-16"
     endDate: "2019-12-15"
     categories:
+      - solar-om
       - early-career
     summary: >-
       Supported commercial solar operations and maintenance workflows,
@@ -313,7 +312,6 @@ roles:
     startDate: "2018-06"
     endDate: "2018-08"
     categories:
-      - data-finance
       - early-career
     summary: >-
       Engineered an automated multi-database billing reconciliation tool and
@@ -338,8 +336,7 @@ roles:
     startDate: "2017-08"
     endDate: "2018-08"
     categories:
-      - systems-it
-      - early-career
+      - on-campus
     summary: >-
       Delivered classroom technology setup, on-site faculty troubleshooting,
       evening reception support, and campus event AV production.
@@ -380,7 +377,7 @@ roles:
     startDate: "2016-09"
     endDate: "2016-12"
     categories:
-      - early-career
+      - on-campus
     summary: >-
       Wrote and delivered live semi-hourly news broadcasts on Seton Hall
       University’s student-run radio station.
@@ -398,7 +395,7 @@ roles:
     startDate: "2016-01"
     endDate: "2016-05"
     categories:
-      - early-career
+      - on-campus
     summary: >-
       Managed live listener engagement, music archive database logging, and FCC
       regulatory broadcast power logs.
