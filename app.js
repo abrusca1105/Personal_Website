@@ -587,23 +587,36 @@
       .filter((span) => span.endMs > minMs)
       .sort((a, b) => a.startMs - b.startMs);
 
-    // Greedy interval packing of employer spans into non-overlapping horizontal lanes
-    const lanes = [];
-    windowSpans.forEach((span) => {
-      const clippedStart = Math.max(span.startMs, minMs);
-      let placed = false;
-      for (let i = 0; i < lanes.length; i++) {
-        const last = lanes[i][lanes[i].length - 1];
-        if (clippedStart >= last.endMs - 1000 * 60 * 60 * 24 * 5) {
-          lanes[i].push(span);
-          placed = true;
-          break;
+    // Pack primary (off-campus / corporate) spans into top lane(s) and
+    // on-campus spans (WSOU, Seton Hall) into their own lane directly above Education
+    const packSpansIntoLanes = (spans) => {
+      const result = [];
+      spans.forEach((span) => {
+        const clippedStart = Math.max(span.startMs, minMs);
+        let placed = false;
+        for (let i = 0; i < result.length; i++) {
+          const last = result[i][result[i].length - 1];
+          if (clippedStart >= last.endMs - 1000 * 60 * 60 * 24 * 5) {
+            result[i].push(span);
+            placed = true;
+            break;
+          }
         }
-      }
-      if (!placed) {
-        lanes.push([span]);
-      }
-    });
+        if (!placed) {
+          result.push([span]);
+        }
+      });
+      return result;
+    };
+
+    const isOnCampusSpan = (span) => {
+      const newest = span.roles[span.roles.length - 1];
+      return newest ? getTimelineCategory(newest) === 'on-campus' : false;
+    };
+
+    const primarySpans = windowSpans.filter((s) => !isOnCampusSpan(s));
+    const onCampusSpans = windowSpans.filter((s) => isOnCampusSpan(s));
+    const lanes = [...packSpansIntoLanes(primarySpans), ...packSpansIntoLanes(onCampusSpans)];
 
     // Year gridlines & ticks
     const startYear = new Date(minMs).getUTCFullYear();
@@ -661,9 +674,11 @@
             const prevSpanRightPct = prevSpan ? toPct(prevSpan.endMs) : 0;
             const nextSpan = lane[spanIdx + 1];
             const nextSpanLeftPct = nextSpan ? toPct(Math.max(nextSpan.startMs, minMs)) : 100;
-            const canFloatHeaderRight = !showSpanHeader && nextSpanLeftPct - spanRightPct >= 8;
-            const canFloatHeaderLeft =
-              !showSpanHeader && !canFloatHeaderRight && spanLeftPct - prevSpanRightPct >= 8;
+            const gapRight = nextSpanLeftPct - spanRightPct;
+            const gapLeft = spanLeftPct - prevSpanRightPct;
+            const canFloatHeaderRight = !showSpanHeader && gapRight >= 5;
+            const canFloatHeaderLeft = !showSpanHeader && !canFloatHeaderRight && gapLeft >= 4;
+            const floatShowDuration = (canFloatHeaderRight ? gapRight : gapLeft) >= 8;
             const newestRoleInSpan = spanVisibleRoles[spanVisibleRoles.length - 1];
             const spanCatMeta =
               TIMELINE_CATEGORY_META[getTimelineCategory(newestRoleInSpan)] ||
@@ -752,9 +767,9 @@
                     showSpanHeader
                       ? `<span class="text-[10px] font-bold text-slate-700 dark:text-slate-200 truncate">${escapeHtml(span.shortCompany)}</span>`
                       : canFloatHeaderRight
-                        ? `<span class="absolute left-full ml-1.5 top-0 text-[10px] font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">${escapeHtml(span.shortCompany)} <span class="font-medium text-slate-400 dark:text-slate-500">&middot; ${escapeHtml(span.duration)}</span></span>`
+                        ? `<span class="absolute left-full ml-1.5 top-0 text-[10px] font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">${escapeHtml(span.shortCompany)}${floatShowDuration ? ` <span class="font-medium text-slate-400 dark:text-slate-500">&middot; ${escapeHtml(span.duration)}</span>` : ''}</span>`
                         : canFloatHeaderLeft
-                          ? `<span class="absolute right-full mr-1.5 top-0 text-[10px] font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">${escapeHtml(span.shortCompany)} <span class="font-medium text-slate-400 dark:text-slate-500">&middot; ${escapeHtml(span.duration)}</span></span>`
+                          ? `<span class="absolute right-full mr-1.5 top-0 text-[10px] font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">${escapeHtml(span.shortCompany)}${floatShowDuration ? ` <span class="font-medium text-slate-400 dark:text-slate-500">&middot; ${escapeHtml(span.duration)}</span>` : ''}</span>`
                           : '<span class="sr-only">' + escapeHtml(span.shortCompany) + '</span>'
                   }
                   ${
