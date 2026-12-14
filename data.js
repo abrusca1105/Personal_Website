@@ -116,9 +116,9 @@
     if (!name) return '';
     return String(name)
       .replace(/\s*\([^)]*\)\s*/g, ' ')
-      .replace(/,\s*LLC\.?$/i, '')
-      .replace(/\s+Inc\.?$/i, '')
-      .replace(/\s+N\.A\.?$/i, '')
+      .replace(/,?\s+LLC\.?$/i, '')
+      .replace(/,?\s+Inc\.?$/i, '')
+      .replace(/,?\s+N\.A\.?$/i, '')
       .replace(/\s+University$/i, '')
       .trim();
   }
@@ -368,7 +368,7 @@
       }
     );
 
-    // 5. Normalize education (ISO startDate, endDate, conferredDate)
+    // 5. Normalize education (ISO startDate, endDate, conferredDate / graduatedDate)
     const education = (Array.isArray(data.education) ? data.education : []).map((edu) => {
       let dates = edu.dates || '';
       if (!dates) {
@@ -378,11 +378,14 @@
         }
         if (edu.conferredDate) {
           parts.push(`Conferred ${formatIsoDate(edu.conferredDate)}`);
+        } else if (edu.graduatedDate) {
+          parts.push(`Graduated ${formatIsoDate(edu.graduatedDate)}`);
         }
         dates = parts.join(' · ');
       }
       return {
         ...edu,
+        shortLabel: edu.shortLabel || edu.institution,
         startMs: parseIsoToMs(edu.startDate, false),
         endMs: parseIsoToMs(edu.endDate, true),
         dates,

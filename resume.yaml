@@ -54,7 +54,7 @@ profile:
   kpis:
     - value: 7+ Yrs
       label: Analytics, PMO & Systems
-    - value: 11 Roles
+    - value: 14 Roles
       label: MaxSolar, Accenture, AT&T & more
     - value: CAPM®
       label: PMI Certified · Active to 2027
@@ -94,7 +94,7 @@ certifications:
 #    Projects are defined once in Section 4 and linked here via roleIds.
 # ------------------------------------------------------------------------------
 experienceSection:
-  eyebrow: Complete Career Archive (2016–Present)
+  eyebrow: Complete Career Archive (2014–Present)
   heading: Work Experience
   subheading: Every role, consulting engagement, and systems milestone stitched together with audited dates.
 
@@ -406,6 +406,57 @@ roles:
     skills:
       - Writing & Documentation
 
+  - id: wawa-csa
+    title: Customer Service Associate
+    subtitle: High-Volume Retail & Customer Service
+    company: Wawa, Inc.
+    location: New Jersey
+    startDate: "2016-03"
+    endDate: "2016-05"
+    categories:
+      - early-career
+    summary: >-
+      Delivered fast-paced customer service, point-of-sale transactions, and
+      store operations support in a high-volume retail environment.
+    bullets:
+      - Assisted customers with point-of-sale checkout, food service orders, and store inquiries during peak retail hours.
+      - Maintained store cleanliness, stocked merchandise, and collaborated with shift teammates to uphold service standards.
+    skills: []
+
+  - id: mcdonalds-crew-trainer
+    title: Crew Trainer
+    subtitle: Team Onboarding & Shift Operations
+    company: McDonald's
+    location: New Jersey
+    startDate: "2015-01"
+    endDate: "2015-07"
+    categories:
+      - early-career
+    summary: >-
+      Promoted from Crew to train and coach new team members on station
+      procedures, food safety, and customer service standards.
+    bullets:
+      - Onboarded and trained new crew members across front-counter, drive-thru, and kitchen stations.
+      - Reinforced food safety, order accuracy, and speed-of-service standards during peak shifts.
+    skills: []
+
+  - id: mcdonalds-crew
+    title: Crew
+    subtitle: Food Service & Customer Operations
+    company: McDonald's
+    location: New Jersey
+    startDate: "2014-05"
+    endDate: "2015-01"
+    categories:
+      - early-career
+    summary: >-
+      Supported high-volume restaurant operations, customer service, and order
+      preparation, earning promotion to Crew Trainer.
+    bullets:
+      - Processed customer orders accurately and efficiently in a fast-paced team environment.
+      - Maintained station readiness, cleanliness, and quality standards across shifts.
+    skills: []
+
 
 # ------------------------------------------------------------------------------
 # 4. PROJECTS & ENGAGEMENTS (SINGLE SOURCE OF TRUTH)
@@ -608,6 +659,7 @@ skillGroups:
 education:
   - type: Undergraduate Degree
     institution: Seton Hall University
+    shortLabel: Seton Hall · B.S.B.A.
     school: Stillman School of Business · South Orange, NJ
     startDate: "2015-09"
     endDate: "2018-12"
@@ -623,6 +675,20 @@ education:
         value: Departmental Honors Citation · Magna Cum Laude
     gpaLabel: Cumulative GPA
     gpaValue: 3.78 / 4.00
+
+  # Verified online: Middletown HS South Class of 2015 graduation was Monday,
+  # 2015-06-22 (last day of classes Friday, 2015-06-19). Exact 2011-09 opening
+  # day PDF is not publicly archived (NJ regional post-Labor Day start ~2011-09-07).
+  - type: High School Diploma
+    institution: Middletown High School South
+    shortLabel: Middletown HS South
+    school: Middletown Township Public Schools · Middletown, NJ
+    startDate: "2011-09"
+    endDate: "2015-06-22"
+    graduatedDate: "2015-06-22"
+    details:
+      - label: Diploma
+        value: High School Diploma
 
 honors:
   - title: Departmental Honors Citation

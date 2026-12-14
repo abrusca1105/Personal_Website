@@ -237,38 +237,47 @@
     const grid = document.getElementById('education-grid');
     if (!grid) return;
 
-    const educationCardsHtml = DATA.education
-      .map(
-        (edu) => `
+    const educationCardHtml = `
       <div class="rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 flex flex-col justify-between print-break-avoid">
         <div>
           <div class="w-10 h-10 rounded-xl bg-brand-700/10 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 flex items-center justify-center mb-4">
             <i data-lucide="graduation-cap" class="w-5 h-5"></i>
           </div>
-          <div class="text-xs font-semibold uppercase tracking-wide text-brand-700 dark:text-brand-400">${escapeHtml(edu.type || 'Degree')}</div>
-          <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-1">${escapeHtml(edu.institution)}</h3>
-          ${edu.school ? `<p class="text-sm text-slate-600 dark:text-slate-400">${escapeHtml(edu.school)}</p>` : ''}
-          ${edu.dates ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${escapeHtml(edu.dates)}</p>` : ''}
-          <div class="mt-4 space-y-1.5 text-sm text-slate-700 dark:text-slate-300">
-            ${edu.details
+          <div class="space-y-5">
+            ${DATA.education
               .map(
-                (d) =>
-                  `<p><span class="font-semibold text-slate-900 dark:text-white">${escapeHtml(d.label)}:</span> ${escapeHtml(d.value)}</p>`
+                (edu, idx) => `
+              <div class="${idx > 0 ? 'pt-5 border-t border-slate-200 dark:border-slate-800' : ''}">
+                <div class="text-xs font-semibold uppercase tracking-wide text-brand-700 dark:text-brand-400">${escapeHtml(edu.type || 'Degree')}</div>
+                <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-1">${escapeHtml(edu.institution)}</h3>
+                ${edu.school ? `<p class="text-sm text-slate-600 dark:text-slate-400">${escapeHtml(edu.school)}</p>` : ''}
+                ${edu.dates ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${escapeHtml(edu.dates)}</p>` : ''}
+                ${
+                  edu.details.length
+                    ? `<div class="mt-3 space-y-1 text-sm text-slate-700 dark:text-slate-300">
+                         ${edu.details
+                           .map(
+                             (d) =>
+                               `<p><span class="font-semibold text-slate-900 dark:text-white">${escapeHtml(d.label)}:</span> ${escapeHtml(d.value)}</p>`
+                           )
+                           .join('')}
+                       </div>`
+                    : ''
+                }
+                ${
+                  edu.gpaValue
+                    ? `<div class="mt-4 pt-3 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between">
+                         <span class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">${escapeHtml(edu.gpaLabel || 'Cumulative GPA')}</span>
+                         <span class="text-base font-extrabold text-brand-700 dark:text-brand-300">${escapeHtml(edu.gpaValue)}</span>
+                       </div>`
+                    : ''
+                }
+              </div>`
               )
               .join('')}
           </div>
         </div>
-        ${
-          edu.gpaValue
-            ? `<div class="mt-5 pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                 <span class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">${escapeHtml(edu.gpaLabel || 'Cumulative GPA')}</span>
-                 <span class="text-base font-extrabold text-brand-700 dark:text-brand-300">${escapeHtml(edu.gpaValue)}</span>
-               </div>`
-            : ''
-        }
-      </div>`
-      )
-      .join('');
+      </div>`;
 
     const honorsCardHtml = `
       <div class="rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 print-break-avoid">
@@ -334,7 +343,7 @@
         </ul>
       </div>`;
 
-    grid.innerHTML = educationCardsHtml + honorsCardHtml + volunteerCardHtml;
+    grid.innerHTML = educationCardHtml + honorsCardHtml + volunteerCardHtml;
   }
 
   function renderContact() {
@@ -549,7 +558,9 @@
     const minEduMs = DATA.education.length
       ? Math.min(...DATA.education.filter((e) => e.startMs != null).map((e) => e.startMs))
       : minRoleMs;
-    const minMs = effectiveRange === 'postgrad' ? postGradCutoffMs : Math.min(minRoleMs, minEduMs);
+    const fullMinMs = Math.min(minRoleMs, minEduMs);
+    const fullStartYear = new Date(fullMinMs).getUTCFullYear();
+    const minMs = effectiveRange === 'postgrad' ? postGradCutoffMs : fullMinMs;
     const maxMs = nowMs;
     const totalSpan = Math.max(1, maxMs - minMs);
 
@@ -629,20 +640,28 @@
             const anyMatch = spanVisibleRoles.some((r) => filteredIds.has(r.id));
             const boxDimCls = hasActiveFilter && !anyMatch ? 'opacity-30' : '';
             const isCompactSpan = spanWidthPct < 5.5;
-            const showSpanHeader = spanWidthPct >= 7.5;
+            const showSpanHeader = spanWidthPct >= 5.5;
             const showSpanDuration = spanWidthPct >= 13;
+            const prevSpan = spanIdx > 0 ? lane[spanIdx - 1] : null;
+            const prevSpanRightPct = prevSpan ? toPct(prevSpan.endMs) : 0;
             const nextSpan = lane[spanIdx + 1];
             const nextSpanLeftPct = nextSpan ? toPct(Math.max(nextSpan.startMs, minMs)) : 100;
             const canFloatHeaderRight = !showSpanHeader && nextSpanLeftPct - spanRightPct >= 8;
+            const canFloatHeaderLeft =
+              !showSpanHeader && !canFloatHeaderRight && spanLeftPct - prevSpanRightPct >= 8;
             const newestRoleInSpan = spanVisibleRoles[spanVisibleRoles.length - 1];
             const spanCatMeta =
               TIMELINE_CATEGORY_META[getTimelineCategory(newestRoleInSpan)] ||
               TIMELINE_CATEGORY_META['on-campus'];
 
             const innerBarsHtml = spanVisibleRoles
-              .map((role) => {
-                const rStart = Math.max(role.startMs, spanStart);
-                const rEnd = Math.min(role.endMs, spanEnd);
+              .map((role, roleIdx) => {
+                let rStart = Math.max(role.startMs, spanStart);
+                let rEnd = Math.min(role.endMs, spanEnd);
+                const nextRoleInSpan = spanVisibleRoles[roleIdx + 1];
+                if (nextRoleInSpan && rEnd > nextRoleInSpan.startMs) {
+                  rEnd = Math.max(rStart, nextRoleInSpan.startMs);
+                }
                 const isSingleInSpan = spanVisibleRoles.length === 1;
                 const relLeft = isSingleInSpan ? 0 : ((rStart - spanStart) / spanDurationMs) * 100;
                 const relWidth = isSingleInSpan
@@ -695,7 +714,8 @@
               .join('');
 
             const boxPadCls = isCompactSpan ? 'p-0.5' : 'p-1';
-            const headerOverflowCls = canFloatHeaderRight ? 'overflow-visible' : 'overflow-hidden';
+            const headerOverflowCls =
+              canFloatHeaderRight || canFloatHeaderLeft ? 'overflow-visible' : 'overflow-hidden';
 
             return `
               <div
@@ -718,7 +738,9 @@
                       ? `<span class="text-[10px] font-bold text-slate-700 dark:text-slate-200 truncate">${escapeHtml(span.shortCompany)}</span>`
                       : canFloatHeaderRight
                         ? `<span class="absolute left-full ml-1.5 top-0 text-[10px] font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">${escapeHtml(span.shortCompany)} <span class="font-medium text-slate-400 dark:text-slate-500">&middot; ${escapeHtml(span.duration)}</span></span>`
-                        : '<span class="sr-only">' + escapeHtml(span.shortCompany) + '</span>'
+                        : canFloatHeaderLeft
+                          ? `<span class="absolute right-full mr-1.5 top-0 text-[10px] font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">${escapeHtml(span.shortCompany)} <span class="font-medium text-slate-400 dark:text-slate-500">&middot; ${escapeHtml(span.duration)}</span></span>`
+                          : '<span class="sr-only">' + escapeHtml(span.shortCompany) + '</span>'
                   }
                   ${
                     showSpanDuration
@@ -748,15 +770,15 @@
             href="#education"
             data-tl-milestone="true"
             data-tl-title="${escapeHtml(edu.institution)}"
-            data-tl-sub="B.S.B.A. IT Mgmt · Minor in Economics"
+            data-tl-sub="${escapeHtml(edu.type || edu.school || '')}"
             data-tl-dates="${escapeHtml(edu.dates)}"
             data-tl-duration="${escapeHtml(edu.gpaValue ? `${edu.gpaValue} GPA` : '')}"
             data-tl-dot="bg-emerald-600"
-            style="left:${leftPct.toFixed(2)}%; width:${widthPct.toFixed(2)}%;"
+            style="left:calc(${leftPct.toFixed(2)}% + 1px); width:calc(${widthPct.toFixed(2)}% - 2px);"
             class="tl-milestone absolute top-0.5 bottom-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300/80 dark:border-emerald-700/70 px-2 flex items-center gap-1.5 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors overflow-hidden"
           >
             <i data-lucide="graduation-cap" class="w-3 h-3 shrink-0"></i>
-            <span class="text-[11px] font-semibold truncate">${escapeHtml(edu.institution)} · B.S.B.A.</span>
+            <span class="text-[11px] font-semibold truncate">${escapeHtml(edu.shortLabel || edu.institution)}</span>
           </a>`;
       })
       .join('');
@@ -875,7 +897,7 @@
                 ? 'bg-white dark:bg-slate-900 text-brand-700 dark:text-brand-300 shadow-sm'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }">
-              Full Archive (2015–Present)
+              Full Archive (${fullStartYear}–Present)
             </button>
           </div>
         </div>
@@ -1108,9 +1130,13 @@
           ${projectsHtml}
         </div>
 
-        <div class="flex flex-wrap gap-1.5 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/70">
-          ${skillsHtml}
-        </div>`;
+        ${
+          role.skills.length
+            ? `<div class="flex flex-wrap gap-1.5 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/70">
+                 ${skillsHtml}
+               </div>`
+            : ''
+        }`;
     };
 
     list.innerHTML = displayGroups
