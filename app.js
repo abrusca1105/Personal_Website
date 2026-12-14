@@ -613,7 +613,7 @@
         (lane) => `
       <div class="relative h-[60px]">
         ${lane
-          .map((span) => {
+          .map((span, spanIdx) => {
             const spanStart = Math.max(span.startMs, minMs);
             const spanEnd = span.endMs;
             const spanLeftPct = toPct(spanStart);
@@ -628,8 +628,12 @@
 
             const anyMatch = spanVisibleRoles.some((r) => filteredIds.has(r.id));
             const boxDimCls = hasActiveFilter && !anyMatch ? 'opacity-30' : '';
+            const isCompactSpan = spanWidthPct < 5.5;
             const showSpanHeader = spanWidthPct >= 7.5;
             const showSpanDuration = spanWidthPct >= 13;
+            const nextSpan = lane[spanIdx + 1];
+            const nextSpanLeftPct = nextSpan ? toPct(Math.max(nextSpan.startMs, minMs)) : 100;
+            const canFloatHeaderRight = !showSpanHeader && nextSpanLeftPct - spanRightPct >= 8;
             const newestRoleInSpan = spanVisibleRoles[spanVisibleRoles.length - 1];
             const spanCatMeta =
               TIMELINE_CATEGORY_META[getTimelineCategory(newestRoleInSpan)] ||
@@ -639,11 +643,11 @@
               .map((role) => {
                 const rStart = Math.max(role.startMs, spanStart);
                 const rEnd = Math.min(role.endMs, spanEnd);
-                const relLeft = ((rStart - spanStart) / spanDurationMs) * 100;
-                const relWidth = Math.max(
-                  spanVisibleRoles.length === 1 ? 100 : 4,
-                  ((rEnd - rStart) / spanDurationMs) * 100
-                );
+                const isSingleInSpan = spanVisibleRoles.length === 1;
+                const relLeft = isSingleInSpan ? 0 : ((rStart - spanStart) / spanDurationMs) * 100;
+                const relWidth = isSingleInSpan
+                  ? 100
+                  : Math.max(4, ((rEnd - rStart) / spanDurationMs) * 100);
                 const absWidthPct = (spanWidthPct * relWidth) / 100;
                 const catKey = getTimelineCategory(role);
                 const meta = TIMELINE_CATEGORY_META[catKey] || TIMELINE_CATEGORY_META['on-campus'];
@@ -654,6 +658,10 @@
                     ? 'ring-2 ring-offset-1 ring-brand-500 dark:ring-offset-slate-900'
                     : '';
                 const showLabel = absWidthPct >= 6.5;
+                const padCls = showLabel ? 'px-2' : 'px-0 justify-center';
+                const barPosStyle = isSingleInSpan
+                  ? 'left:0; width:100%;'
+                  : `left:calc(${relLeft.toFixed(2)}% + 1px); width:calc(${relWidth.toFixed(2)}% - 2px);`;
                 const subLabel =
                   span.roles.length > 1
                     ? `${role.company} (${span.duration} total)`
@@ -669,11 +677,11 @@
                     data-tl-duration="${escapeHtml(role.duration)}"
                     data-tl-dot="${escapeHtml(meta.dot)}"
                     aria-label="${escapeHtml(`${role.title} at ${role.company}, ${role.dates} (${role.duration})`)}"
-                    style="left:calc(${relLeft.toFixed(2)}% + 1px); width:calc(${relWidth.toFixed(2)}% - 2px);"
-                    class="tl-bar absolute top-0 bottom-0 rounded-md border px-2 flex items-center gap-1.5 overflow-hidden text-left transition-all duration-150 cursor-pointer focus:z-20 hover:z-20 hover:brightness-110 ${meta.bar} ${dimCls} ${ringCls}"
+                    style="${barPosStyle}"
+                    class="tl-bar absolute top-0 bottom-0 rounded-md border ${padCls} flex items-center gap-1.5 overflow-hidden text-left transition-all duration-150 cursor-pointer focus:z-20 hover:z-20 hover:brightness-110 ${meta.bar} ${dimCls} ${ringCls}"
                   >
                     ${
-                      role.current
+                      role.current && showLabel
                         ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-300 shrink-0"></span>'
                         : ''
                     }
@@ -686,10 +694,13 @@
               })
               .join('');
 
+            const boxPadCls = isCompactSpan ? 'p-0.5' : 'p-1';
+            const headerOverflowCls = canFloatHeaderRight ? 'overflow-visible' : 'overflow-hidden';
+
             return `
               <div
                 style="left:calc(${spanLeftPct.toFixed(2)}% + 1px); width:calc(${spanWidthPct.toFixed(2)}% - 2px);"
-                class="absolute top-0 bottom-0 rounded-xl border border-slate-300/85 dark:border-slate-700/85 bg-white/90 dark:bg-slate-900/85 shadow-xs flex flex-col justify-between p-1 transition-opacity ${boxDimCls}"
+                class="absolute top-0 bottom-0 rounded-xl border border-slate-300/85 dark:border-slate-700/85 bg-white/90 dark:bg-slate-900/85 shadow-xs flex flex-col justify-between ${boxPadCls} transition-opacity ${boxDimCls}"
               >
                 <button
                   type="button"
@@ -700,12 +711,14 @@
                   data-tl-duration="${escapeHtml(span.duration)}"
                   data-tl-dot="${escapeHtml(spanCatMeta.dot)}"
                   aria-label="${escapeHtml(`${span.company}: ${span.dates} (${span.duration})`)}"
-                  class="tl-span-header h-4 px-1 flex items-center justify-between gap-1 text-left overflow-hidden rounded hover:bg-slate-100/80 dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
+                  class="tl-span-header relative h-4 ${isCompactSpan ? 'px-0.5' : 'px-1'} flex items-center justify-between gap-1 text-left ${headerOverflowCls} rounded hover:bg-slate-100/80 dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
                 >
                   ${
                     showSpanHeader
                       ? `<span class="text-[10px] font-bold text-slate-700 dark:text-slate-200 truncate">${escapeHtml(span.shortCompany)}</span>`
-                      : '<span class="sr-only">' + escapeHtml(span.shortCompany) + '</span>'
+                      : canFloatHeaderRight
+                        ? `<span class="absolute left-full ml-1.5 top-0 text-[10px] font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">${escapeHtml(span.shortCompany)} <span class="font-medium text-slate-400 dark:text-slate-500">&middot; ${escapeHtml(span.duration)}</span></span>`
+                        : '<span class="sr-only">' + escapeHtml(span.shortCompany) + '</span>'
                   }
                   ${
                     showSpanDuration
@@ -782,7 +795,7 @@
           >
             <span class="block w-2.5 h-2.5 -translate-x-1/2 rotate-45 bg-amber-500 group-hover:bg-amber-600 ring-2 ring-white dark:ring-slate-950 shadow-sm transition-transform group-hover:scale-125"></span>
             <span class="absolute top-1/2 -translate-y-1/2 ${
-              labelOnLeft ? 'right-3' : 'left-3'
+              labelOnLeft ? 'right-3.5' : 'left-3.5'
             } inline-flex items-center gap-1 text-[11px] font-bold text-amber-800 dark:text-amber-300 group-hover:underline whitespace-nowrap">
               <span>CAPM&reg;</span>${
                 shortDate
@@ -1584,6 +1597,14 @@
     }
 
     state.expandedRoles = new Set(DATA.defaultExpandedRoleIds);
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('timeline') === 'full') {
+        state.timelineRange = 'full';
+      }
+    } catch (e) {
+      // Ignore URL parsing errors
+    }
 
     renderProfile();
     renderCertifications();
