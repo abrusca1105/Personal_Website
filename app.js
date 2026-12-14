@@ -1,31 +1,30 @@
 /* ==========================================================================
    Anthony Brusca — Interactive Resume Application Logic
-   Reads structured data from window.RESUME_DATA (data.js).
-   Handles filtering, search, dark mode, print view, clipboard copy, and
-   PDF resume download (works both hosted as static files and inlined).
+   Loads structured data from resume.yaml via data.js (window.loadResumeData).
+   Renders all sections dynamically and handles filtering, search, dark mode,
+   print view, clipboard copy, and PDF resume download.
    ========================================================================== */
 
 (function () {
-  const {
-    roles: ROLES,
-    featuredProjects: FEATURED_PROJECTS,
-    skillGroups: SKILL_GROUPS,
-    categories: CATEGORIES,
-    resumePdfFilename: RESUME_PDF_FILENAME
-  } = window.RESUME_DATA;
+  let DATA = null;
 
   const state = {
     category: 'all',
     searchQuery: '',
     activeSkill: null,
-    expandedRoles: new Set([
-      'maxsolar-fda',
-      'accenture-consultant',
-      'accenture-senior-analyst',
-      'maxsolar-systems-analyst'
-    ]),
+    expandedRoles: new Set(),
     darkMode: false
   };
+
+  /* ---- HTML Escaping Helper ---- */
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
 
   /* ---- Theme Management ---- */
   function initTheme() {
@@ -49,10 +48,390 @@
     }
   }
 
+  /* ---- Error Display ---- */
+  function showLoadError(err) {
+    const banner = document.getElementById('data-error-banner');
+    if (!banner) return;
+
+    const isFileProtocol = err && err.code === 'FILE_PROTOCOL';
+    banner.innerHTML = `
+      <div class="rounded-2xl border border-amber-300 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/50 p-5 text-sm text-amber-950 dark:text-amber-100 shadow-sm">
+        <div class="font-bold text-base mb-1">${
+          isFileProtocol ? 'Local Preview Requires a Local Web Server' : 'Unable to Load resume.yaml'
+        }</div>
+        <p class="leading-relaxed">${escapeHtml(err && err.message ? err.message : String(err))}</p>
+        ${
+          isFileProtocol
+            ? '<p class="mt-2 text-xs opacity-90">Tip: Double-click <code class="px-1.5 py-0.5 rounded bg-amber-200/70 dark:bg-amber-900 font-mono">preview.bat</code> in this folder (or use VS Code Live Server) to view the site at <code class="px-1.5 py-0.5 rounded bg-amber-200/70 dark:bg-amber-900 font-mono">http://localhost:8080</code>.</p>'
+            : ''
+        }
+      </div>
+    `;
+    banner.classList.remove('hidden');
+  }
+
+  /* ---- Static-from-YAML Section Renderers ---- */
+  function renderProfile() {
+    const { profile } = DATA;
+
+    if (profile.pageTitle) {
+      document.title = profile.pageTitle;
+    }
+
+    const headerName = document.getElementById('header-name');
+    const headerDomain = document.getElementById('header-domain');
+    if (headerName) headerName.textContent = profile.name;
+    if (headerDomain) headerDomain.textContent = profile.siteDomain;
+
+    const heroName = document.getElementById('hero-name');
+    const heroHeadline = document.getElementById('hero-headline');
+    const heroTagline = document.getElementById('hero-tagline');
+    const heroLinkedin = document.getElementById('hero-linkedin');
+    const heroHeadshot = document.getElementById('hero-headshot');
+
+    if (heroName) heroName.textContent = profile.name;
+    if (heroHeadline) heroHeadline.textContent = profile.headline;
+    if (heroTagline) heroTagline.textContent = profile.tagline;
+    if (heroLinkedin && profile.linkedinUrl) {
+      heroLinkedin.href = profile.linkedinUrl;
+    }
+    if (heroHeadshot && profile.headshot) {
+      heroHeadshot.src = profile.headshot;
+      heroHeadshot.alt = `${profile.name} headshot`;
+    }
+
+    const badgesContainer = document.getElementById('hero-badges');
+    if (badgesContainer) {
+      badgesContainer.innerHTML = profile.heroBadges
+        .map((badge) => {
+          const iconHtml = badge.icon
+            ? `<i data-lucide="${escapeHtml(badge.icon)}" class="w-3.5 h-3.5${
+                badge.highlight ? '' : ' text-brand-700 dark:text-brand-400'
+              }"></i>`
+            : '';
+          if (badge.href) {
+            const cls = badge.highlight
+              ? 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-brand-700 hover:bg-brand-800 text-white shadow-sm transition-colors'
+              : 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-brand-400 transition-colors';
+            return `<a href="${escapeHtml(badge.href)}" class="${cls}">${iconHtml}${escapeHtml(badge.label)}</a>`;
+          }
+          return `
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
+              ${iconHtml}
+              ${escapeHtml(badge.label)}
+            </span>`;
+        })
+        .join('');
+    }
+
+    const kpiContainer = document.getElementById('kpi-strip');
+    if (kpiContainer) {
+      kpiContainer.innerHTML = profile.kpis
+        .map((kpi) => {
+          if (kpi.highlight) {
+            const tag = kpi.href ? 'a' : 'div';
+            const hrefAttr = kpi.href ? ` href="${escapeHtml(kpi.href)}"` : '';
+            return `
+              <${tag}${hrefAttr} class="rounded-2xl bg-brand-700 dark:bg-brand-800 border border-brand-600 p-4 sm:p-5 shadow-sm hover:bg-brand-800 dark:hover:bg-brand-700 transition-colors">
+                <div class="flex items-center justify-between">
+                  <div class="text-2xl sm:text-3xl font-extrabold text-white">${escapeHtml(kpi.value)}</div>
+                  ${kpi.icon ? `<i data-lucide="${escapeHtml(kpi.icon)}" class="w-5 h-5 text-brand-200"></i>` : ''}
+                </div>
+                <div class="text-xs sm:text-sm font-medium text-brand-100 mt-1">${escapeHtml(kpi.label)}</div>
+              </${tag}>`;
+          }
+          const tag = kpi.href ? 'a' : 'div';
+          const hrefAttr = kpi.href ? ` href="${escapeHtml(kpi.href)}"` : '';
+          return `
+            <${tag}${hrefAttr} class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-sm">
+              <div class="text-2xl sm:text-3xl font-extrabold text-brand-700 dark:text-brand-300">${escapeHtml(kpi.value)}</div>
+              <div class="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400 mt-1">${escapeHtml(kpi.label)}</div>
+            </${tag}>`;
+        })
+        .join('');
+    }
+  }
+
+  function renderCertifications() {
+    const container = document.getElementById('certifications-list');
+    if (!container) return;
+
+    container.innerHTML = DATA.certifications
+      .map(
+        (cert) => `
+      <div class="rounded-3xl bg-gradient-to-br from-brand-800 via-brand-700 to-brand-900 text-white p-6 sm:p-8 shadow-lg border border-brand-600/40 print-break-avoid">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div class="flex items-start gap-4 sm:gap-5">
+            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 shadow-inner">
+              <i data-lucide="badge-check" class="w-8 h-8 text-white"></i>
+            </div>
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-brand-200">${escapeHtml(cert.category || 'Professional Certification')}</span>
+                ${
+                  cert.status
+                    ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-400/20 border border-emerald-300/40 text-emerald-100">
+                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span>
+                         ${escapeHtml(cert.status)}
+                       </span>`
+                    : ''
+                }
+              </div>
+              <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+                ${escapeHtml(cert.name)}
+              </h2>
+              <p class="text-sm font-semibold text-brand-100">
+                ${escapeHtml(cert.issuer)}${cert.issued ? ` &middot; Issued ${escapeHtml(cert.issued)}` : ''}
+              </p>
+              ${
+                cert.description
+                  ? `<p class="text-sm text-brand-100/90 leading-relaxed max-w-2xl pt-1">${escapeHtml(cert.description)}</p>`
+                  : ''
+              }
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row lg:flex-col gap-2.5 shrink-0 lg:text-right border-t lg:border-t-0 lg:border-l border-white/15 pt-4 lg:pt-0 lg:pl-6">
+            ${
+              cert.validity
+                ? `<div>
+                     <div class="text-[11px] font-semibold uppercase tracking-wider text-brand-200">Validity Window</div>
+                     <div class="text-base font-extrabold text-white mt-0.5">${escapeHtml(cert.validity)}</div>
+                   </div>`
+                : ''
+            }
+            ${
+              Array.isArray(cert.tags) && cert.tags.length
+                ? `<div class="flex flex-wrap lg:justify-end gap-1.5 pt-1">
+                     ${cert.tags
+                       .map(
+                         (tag) =>
+                           `<span class="px-2.5 py-1 rounded-md bg-white/10 border border-white/15 text-xs font-semibold text-white">${escapeHtml(tag)}</span>`
+                       )
+                       .join('')}
+                   </div>`
+                : ''
+            }
+          </div>
+        </div>
+      </div>`
+      )
+      .join('');
+  }
+
+  function renderExperienceHeader() {
+    const sec = DATA.experienceSection || {};
+    const eyebrow = document.getElementById('experience-eyebrow');
+    const heading = document.getElementById('experience-heading');
+    const subheading = document.getElementById('experience-subheading');
+    if (eyebrow && sec.eyebrow) eyebrow.textContent = sec.eyebrow;
+    if (heading && sec.heading) heading.textContent = sec.heading;
+    if (subheading && sec.subheading) subheading.textContent = sec.subheading;
+  }
+
+  function renderEducationSection() {
+    const grid = document.getElementById('education-grid');
+    if (!grid) return;
+
+    const educationCardsHtml = DATA.education
+      .map(
+        (edu) => `
+      <div class="rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 flex flex-col justify-between print-break-avoid">
+        <div>
+          <div class="w-10 h-10 rounded-xl bg-brand-700/10 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 flex items-center justify-center mb-4">
+            <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+          </div>
+          <div class="text-xs font-semibold uppercase tracking-wide text-brand-700 dark:text-brand-400">${escapeHtml(edu.type || 'Degree')}</div>
+          <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-1">${escapeHtml(edu.institution)}</h3>
+          ${edu.school ? `<p class="text-sm text-slate-600 dark:text-slate-400">${escapeHtml(edu.school)}</p>` : ''}
+          ${edu.dates ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${escapeHtml(edu.dates)}</p>` : ''}
+          <div class="mt-4 space-y-1.5 text-sm text-slate-700 dark:text-slate-300">
+            ${edu.details
+              .map(
+                (d) =>
+                  `<p><span class="font-semibold text-slate-900 dark:text-white">${escapeHtml(d.label)}:</span> ${escapeHtml(d.value)}</p>`
+              )
+              .join('')}
+          </div>
+        </div>
+        ${
+          edu.gpaValue
+            ? `<div class="mt-5 pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                 <span class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">${escapeHtml(edu.gpaLabel || 'Cumulative GPA')}</span>
+                 <span class="text-base font-extrabold text-brand-700 dark:text-brand-300">${escapeHtml(edu.gpaValue)}</span>
+               </div>`
+            : ''
+        }
+      </div>`
+      )
+      .join('');
+
+    const honorsCardHtml = `
+      <div class="rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 print-break-avoid">
+        <div class="w-10 h-10 rounded-xl bg-brand-700/10 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 flex items-center justify-center mb-4">
+          <i data-lucide="trophy" class="w-5 h-5"></i>
+        </div>
+        <div class="text-xs font-semibold uppercase tracking-wide text-brand-700 dark:text-brand-400">Honors &amp; Recognition</div>
+        <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-1">Awards &amp; Distinctions</h3>
+        <ul class="mt-4 space-y-3.5">
+          ${DATA.honors
+            .map((honor) =>
+              honor.secondary
+                ? `<li class="border-l-2 border-slate-300 dark:border-slate-700 pl-3.5">
+                     <div class="text-sm font-semibold text-slate-700 dark:text-slate-300">${escapeHtml(honor.title)}</div>
+                     <div class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(honor.detail)}</div>
+                   </li>`
+                : `<li class="border-l-2 border-brand-700 pl-3.5">
+                     <div class="text-sm font-bold text-slate-900 dark:text-white">${escapeHtml(honor.title)}</div>
+                     <div class="text-xs text-slate-600 dark:text-slate-400">${escapeHtml(honor.detail)}</div>
+                   </li>`
+            )
+            .join('')}
+        </ul>
+      </div>`;
+
+    const volunteerCardHtml = `
+      <div class="rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 print-break-avoid">
+        <div class="w-10 h-10 rounded-xl bg-brand-700/10 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 flex items-center justify-center mb-4">
+          <i data-lucide="heart-handshake" class="w-5 h-5"></i>
+        </div>
+        <div class="text-xs font-semibold uppercase tracking-wide text-brand-700 dark:text-brand-400">Community Service</div>
+        <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-1">Volunteer Experience</h3>
+        <ul class="mt-4 space-y-4">
+          ${DATA.volunteer
+            .map(
+              (vol) => `
+            <li class="border-l-2 border-brand-700 pl-3.5">
+              <div class="text-sm font-bold text-slate-900 dark:text-white">${escapeHtml(vol.title)}</div>
+              <div class="text-xs font-medium text-brand-700 dark:text-brand-300">${escapeHtml(vol.organization)}</div>
+              ${
+                vol.description
+                  ? `<p class="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">${escapeHtml(vol.description)}</p>`
+                  : ''
+              }
+              ${
+                vol.events.length
+                  ? `<ul class="mt-2 space-y-1 text-xs text-slate-600 dark:text-slate-400">
+                       ${vol.events
+                         .map(
+                           (ev) => `
+                         <li class="flex items-baseline gap-1.5">
+                           <span class="font-semibold text-slate-800 dark:text-slate-200 shrink-0">${escapeHtml(ev.date)}</span>
+                           <span>&middot; ${escapeHtml(ev.location)}</span>
+                         </li>`
+                         )
+                         .join('')}
+                     </ul>`
+                  : ''
+              }
+            </li>`
+            )
+            .join('')}
+        </ul>
+      </div>`;
+
+    grid.innerHTML = educationCardsHtml + honorsCardHtml + volunteerCardHtml;
+  }
+
+  function renderContact() {
+    const card = document.getElementById('contact-card');
+    if (!card) return;
+
+    const { contact, profile } = DATA;
+    const pdfFilename = profile.resumePdf.filename;
+    const pdfButtonLabel = profile.resumePdf.contactButtonLabel;
+
+    const itemsHtml = contact.items
+      .map((item) => {
+        const externalAttrs = item.external ? ' target="_blank" rel="noopener noreferrer"' : '';
+        const actionHtml = item.copyable
+          ? `<button type="button" data-copy="${escapeHtml(item.value)}" class="copy-btn no-print p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white shrink-0 transition-colors" aria-label="Copy ${escapeHtml(item.value)}">
+               <i data-lucide="copy" class="w-4 h-4"></i>
+             </button>`
+          : item.external
+            ? `<a href="${escapeHtml(item.href)}" target="_blank" rel="noopener noreferrer" class="no-print p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white shrink-0 transition-colors" aria-label="Open ${escapeHtml(item.label)}">
+                 <i data-lucide="external-link" class="w-4 h-4"></i>
+               </a>`
+            : '';
+
+        return `
+          <div class="rounded-2xl bg-white/10 border border-white/15 p-4 flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-brand-200 uppercase tracking-wide">${escapeHtml(item.label)}</div>
+              <a href="${escapeHtml(item.href)}"${externalAttrs} class="text-sm font-semibold text-white hover:underline break-all block mt-0.5">
+                ${escapeHtml(item.value)}
+              </a>
+            </div>
+            ${actionHtml}
+          </div>`;
+      })
+      .join('');
+
+    card.innerHTML = `
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 p-6 sm:p-10 items-center">
+        <div class="lg:col-span-7 space-y-5">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-brand-200">Contact</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold mt-1">${escapeHtml(contact.heading)}</h2>
+            <p class="text-sm sm:text-base text-brand-100 mt-2 max-w-xl leading-relaxed">
+              ${escapeHtml(contact.blurb)}
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            ${itemsHtml}
+          </div>
+
+          <div class="pt-1 no-print">
+            <a href="${escapeHtml(pdfFilename)}" download="${escapeHtml(pdfFilename)}" class="download-resume-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-brand-800 hover:bg-brand-50 text-sm font-bold shadow-sm transition-colors">
+              <i data-lucide="file-down" class="w-4 h-4"></i>
+              <span>${escapeHtml(pdfButtonLabel)}</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 flex flex-col items-center lg:items-end">
+          <div class="rounded-2xl bg-white/10 border border-white/20 p-3 max-w-[220px] backdrop-blur-sm">
+            <img
+              src="${escapeHtml(profile.headshot)}"
+              alt="${escapeHtml(profile.name)}"
+              class="w-full h-auto rounded-xl object-cover aspect-[4/5]"
+            />
+            <div class="text-center mt-3">
+              <div class="font-bold text-sm text-white">${escapeHtml(profile.name)}</div>
+              <div class="text-xs text-brand-200">${escapeHtml(contact.cardCaption || `${profile.location} · ${profile.siteDomain}`)}</div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function renderFooter() {
+    const { profile } = DATA;
+    const copyright = document.getElementById('footer-copyright');
+    const siteLink = document.getElementById('footer-site-link');
+    if (copyright) {
+      copyright.innerHTML = `&copy; ${escapeHtml(profile.copyrightYear)} ${escapeHtml(profile.name)}. All rights reserved.`;
+    }
+    if (siteLink && profile.siteUrl) {
+      siteLink.href = profile.siteUrl;
+      siteLink.textContent = profile.siteUrl.replace(/^https?:\/\//, '');
+    }
+  }
+
+  function syncResumePdfLinks() {
+    const pdfFilename = DATA.resumePdfFilename;
+    if (!pdfFilename) return;
+    document.querySelectorAll('.download-resume-btn').forEach((link) => {
+      link.setAttribute('href', pdfFilename);
+      link.setAttribute('download', pdfFilename);
+    });
+  }
+
   /* ---- Filtering Logic ---- */
   function getFilteredRoles() {
     const q = state.searchQuery.trim().toLowerCase();
-    return ROLES.filter((role) => {
+    return DATA.roles.filter((role) => {
       const matchesCat = state.category === 'all' || role.categories.includes(state.category);
       const matchesSkill =
         !state.activeSkill ||
@@ -78,20 +457,22 @@
     });
   }
 
-  /* ---- Renderers ---- */
+  /* ---- Interactive Renderers ---- */
   function renderCategoryFilters() {
     const container = document.getElementById('category-filters');
-    container.innerHTML = CATEGORIES.map((cat) => {
-      const count =
-        cat.id === 'all'
-          ? ROLES.length
-          : ROLES.filter((r) => r.categories.includes(cat.id)).length;
-      const active = state.category === cat.id;
-      const cls = active
-        ? 'bg-brand-700 text-white border-brand-700 shadow-sm'
-        : 'bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-brand-400 hover:text-brand-700 dark:hover:text-brand-300';
-      return `<button type="button" data-category="${cat.id}" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors ${cls}">${cat.label} <span class="opacity-75 ml-0.5">(${count})</span></button>`;
-    }).join('');
+    container.innerHTML = DATA.categories
+      .map((cat) => {
+        const count =
+          cat.id === 'all'
+            ? DATA.roles.length
+            : DATA.roles.filter((r) => r.categories.includes(cat.id)).length;
+        const active = state.category === cat.id;
+        const cls = active
+          ? 'bg-brand-700 text-white border-brand-700 shadow-sm'
+          : 'bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-brand-400 hover:text-brand-700 dark:hover:text-brand-300';
+        return `<button type="button" data-category="${escapeHtml(cat.id)}" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors ${cls}">${escapeHtml(cat.label)} <span class="opacity-75 ml-0.5">(${count})</span></button>`;
+      })
+      .join('');
 
     container.querySelectorAll('.cat-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -115,12 +496,12 @@
     if (hasActiveFilter) {
       const parts = [];
       if (state.category !== 'all') {
-        const catObj = CATEGORIES.find((c) => c.id === state.category);
+        const catObj = DATA.categories.find((c) => c.id === state.category);
         parts.push(`Focus: ${catObj ? catObj.label : state.category}`);
       }
       if (state.activeSkill) parts.push(`Skill: ${state.activeSkill}`);
       if (state.searchQuery.trim()) parts.push(`Search: "${state.searchQuery.trim()}"`);
-      filterText.textContent = `Showing ${filtered.length} of ${ROLES.length} roles · ${parts.join(' · ')}`;
+      filterText.textContent = `Showing ${filtered.length} of ${DATA.roles.length} roles · ${parts.join(' · ')}`;
       filterBar.classList.remove('hidden');
     } else {
       filterBar.classList.add('hidden');
@@ -146,8 +527,8 @@
                    .map(
                      (p) => `
                    <div class="rounded-xl bg-brand-50/60 dark:bg-slate-800/60 border border-brand-100 dark:border-slate-700/80 p-3.5">
-                     <div class="text-sm font-bold text-slate-900 dark:text-white">${p.name}</div>
-                     <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">${p.details}</p>
+                     <div class="text-sm font-bold text-slate-900 dark:text-white">${escapeHtml(p.name)}</div>
+                     <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">${escapeHtml(p.details)}</p>
                    </div>`
                    )
                    .join('')}
@@ -161,7 +542,7 @@
               <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                 <div class="space-y-1">
                   <div class="flex flex-wrap items-center gap-2">
-                    <h3 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">${role.title}</h3>
+                    <h3 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">${escapeHtml(role.title)}</h3>
                     ${
                       role.current
                         ? '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300">Current</span>'
@@ -169,31 +550,31 @@
                     }
                   </div>
                   <div class="text-sm font-semibold text-brand-700 dark:text-brand-300">
-                    ${role.company} <span class="text-slate-400 font-normal mx-1">&middot;</span>
-                    <span class="text-slate-600 dark:text-slate-400 font-medium">${role.subtitle}</span>
+                    ${escapeHtml(role.company)} <span class="text-slate-400 font-normal mx-1">&middot;</span>
+                    <span class="text-slate-600 dark:text-slate-400 font-medium">${escapeHtml(role.subtitle)}</span>
                   </div>
                   <div class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                     <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400"></i>
-                    <span>${role.location}</span>
+                    <span>${escapeHtml(role.location)}</span>
                   </div>
                 </div>
                 <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
                   <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300">
                     <i data-lucide="calendar" class="w-3.5 h-3.5 text-brand-700 dark:text-brand-400"></i>
-                    <span>${role.dates}</span>
+                    <span>${escapeHtml(role.dates)}</span>
                   </span>
-                  <button type="button" data-toggle-role="${role.id}" class="role-toggle-btn no-print inline-flex items-center gap-1 text-xs font-semibold text-brand-700 dark:text-brand-300 hover:underline">
+                  <button type="button" data-toggle-role="${escapeHtml(role.id)}" class="role-toggle-btn no-print inline-flex items-center gap-1 text-xs font-semibold text-brand-700 dark:text-brand-300 hover:underline">
                     <span>${isExpanded ? 'Hide details' : 'Show details'}</span>
                     <i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-3.5 h-3.5"></i>
                   </button>
                 </div>
               </div>
 
-              <p class="text-sm text-slate-600 dark:text-slate-300 mt-3 leading-relaxed">${role.summary}</p>
+              <p class="text-sm text-slate-600 dark:text-slate-300 mt-3 leading-relaxed">${escapeHtml(role.summary)}</p>
 
               <div class="role-details ${isExpanded ? 'block' : 'hidden'} mt-4 pt-4 border-t border-slate-100 dark:border-slate-800">
                 <ul class="space-y-2 text-sm text-slate-700 dark:text-slate-300 list-disc pl-5 marker:text-brand-700 dark:marker:text-brand-400">
-                  ${role.bullets.map((b) => `<li class="leading-relaxed">${b}</li>`).join('')}
+                  ${role.bullets.map((b) => `<li class="leading-relaxed">${escapeHtml(b)}</li>`).join('')}
                 </ul>
                 ${projectsHtml}
               </div>
@@ -208,7 +589,7 @@
                     const chipCls = isActiveSkill
                       ? 'bg-brand-700 text-white border-brand-700'
                       : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-transparent hover:border-brand-300 dark:hover:border-brand-600';
-                    return `<button type="button" data-skill-chip="${skill}" class="skill-chip px-2.5 py-1 rounded-md text-xs font-medium border transition-colors ${chipCls}">${skill}</button>`;
+                    return `<button type="button" data-skill-chip="${escapeHtml(skill)}" class="skill-chip px-2.5 py-1 rounded-md text-xs font-medium border transition-colors ${chipCls}">${escapeHtml(skill)}</button>`;
                   })
                   .join('')}
               </div>
@@ -242,40 +623,43 @@
 
   function renderProjects() {
     const grid = document.getElementById('projects-grid');
-    grid.innerHTML = FEATURED_PROJECTS.map(
-      (proj) => `
+    grid.innerHTML = DATA.featuredProjects
+      .map(
+        (proj) => `
       <article class="${proj.featuredSpan ? 'md:col-span-2 ' : ''}rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 flex flex-col justify-between hover:border-brand-300 dark:hover:border-brand-700 transition-colors print-break-avoid">
         <div>
           <div class="flex items-center justify-between gap-2 text-xs font-semibold">
-            <span class="text-brand-700 dark:text-brand-400 uppercase tracking-wide">${proj.tag}</span>
-            <span class="text-slate-500 dark:text-slate-400">${proj.period}</span>
+            <span class="text-brand-700 dark:text-brand-400 uppercase tracking-wide">${escapeHtml(proj.tag)}</span>
+            <span class="text-slate-500 dark:text-slate-400">${escapeHtml(proj.period)}</span>
           </div>
-          <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-2">${proj.title}</h3>
-          <p class="text-sm text-slate-600 dark:text-slate-300 mt-2.5 leading-relaxed">${proj.description}</p>
+          <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-2">${escapeHtml(proj.title)}</h3>
+          <p class="text-sm text-slate-600 dark:text-slate-300 mt-2.5 leading-relaxed">${escapeHtml(proj.description)}</p>
         </div>
         <div class="flex flex-wrap gap-1.5 mt-4 pt-4 border-t border-slate-200/70 dark:border-slate-800">
           ${proj.tools
             .map(
               (t) =>
-                `<span class="px-2.5 py-1 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300">${t}</span>`
+                `<span class="px-2.5 py-1 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300">${escapeHtml(t)}</span>`
             )
             .join('')}
         </div>
       </article>
     `
-    ).join('');
+      )
+      .join('');
   }
 
   function renderSkills() {
     const grid = document.getElementById('skills-grid');
-    grid.innerHTML = SKILL_GROUPS.map(
-      (group) => `
+    grid.innerHTML = DATA.skillGroups
+      .map(
+        (group) => `
       <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm print-break-avoid">
         <div class="flex items-center gap-2.5 mb-4">
           <div class="w-9 h-9 rounded-lg bg-brand-700/10 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 flex items-center justify-center">
-            <i data-lucide="${group.icon}" class="w-4 h-4"></i>
+            <i data-lucide="${escapeHtml(group.icon)}" class="w-4 h-4"></i>
           </div>
-          <h3 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">${group.name}</h3>
+          <h3 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">${escapeHtml(group.name)}</h3>
         </div>
         <div class="flex flex-wrap gap-1.5">
           ${group.skills
@@ -284,13 +668,14 @@
               const cls = active
                 ? 'bg-brand-700 text-white border-brand-700 shadow-sm'
                 : 'bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-brand-500 hover:text-brand-700 dark:hover:text-brand-300';
-              return `<button type="button" data-matrix-skill="${skill}" class="matrix-skill-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${cls}">${skill}</button>`;
+              return `<button type="button" data-matrix-skill="${escapeHtml(skill)}" class="matrix-skill-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${cls}">${escapeHtml(skill)}</button>`;
             })
             .join('')}
         </div>
       </div>
     `
-    ).join('');
+      )
+      .join('');
 
     grid.querySelectorAll('.matrix-skill-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -350,8 +735,8 @@
   }
 
   function triggerEmbeddedPdfDownload(e) {
+    const filename = DATA ? DATA.resumePdfFilename : '';
     if (typeof window.EMBEDDED_RESUME_PDF_B64 !== 'string' || !window.EMBEDDED_RESUME_PDF_B64) {
-      // Standard static hosting: let the native <a href="..." download> proceed
       showToast('Downloading latest PDF resume...');
       return;
     }
@@ -366,12 +751,12 @@
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = RESUME_PDF_FILENAME;
+      link.download = filename;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       setTimeout(() => URL.revokeObjectURL(url), 1500);
-      showToast('Downloaded Anthony_Brusca_Resume_2026-12-07.pdf');
+      showToast(`Downloaded ${filename}`);
     } catch (err) {
       showToast('Could not start PDF download');
     }
@@ -385,23 +770,10 @@
   }
 
   /* ---- Event Wiring ---- */
-  function wireControls() {
+  function wireStaticControls() {
     document.getElementById('theme-toggle').addEventListener('click', () => {
       state.darkMode = !state.darkMode;
       applyTheme();
-    });
-
-    const doPrint = () => {
-      ROLES.forEach((r) => state.expandedRoles.add(r.id));
-      renderExperience();
-      lucide.createIcons();
-      setTimeout(() => window.print(), 100);
-    };
-    document.getElementById('print-btn').addEventListener('click', doPrint);
-    document.getElementById('mobile-print-btn').addEventListener('click', doPrint);
-
-    document.querySelectorAll('.download-resume-btn').forEach((btn) => {
-      btn.addEventListener('click', triggerEmbeddedPdfDownload);
     });
 
     const mobileBtn = document.getElementById('mobile-menu-btn');
@@ -416,6 +788,21 @@
         mobileMenu.classList.add('hidden');
         mobileBtn.setAttribute('aria-expanded', 'false');
       });
+    });
+  }
+
+  function wireDataControls() {
+    const doPrint = () => {
+      DATA.roles.forEach((r) => state.expandedRoles.add(r.id));
+      renderExperience();
+      lucide.createIcons();
+      setTimeout(() => window.print(), 100);
+    };
+    document.getElementById('print-btn').addEventListener('click', doPrint);
+    document.getElementById('mobile-print-btn').addEventListener('click', doPrint);
+
+    document.querySelectorAll('.download-resume-btn').forEach((btn) => {
+      btn.addEventListener('click', triggerEmbeddedPdfDownload);
     });
 
     const searchInput = document.getElementById('experience-search');
@@ -444,7 +831,7 @@
     });
 
     document.getElementById('expand-all-btn').addEventListener('click', () => {
-      ROLES.forEach((r) => state.expandedRoles.add(r.id));
+      DATA.roles.forEach((r) => state.expandedRoles.add(r.id));
       renderExperience();
       lucide.createIcons();
     });
@@ -461,8 +848,33 @@
     });
   }
 
-  initTheme();
-  renderProjects();
-  wireControls();
-  renderAll();
+  /* ---- Boot ---- */
+  async function init() {
+    initTheme();
+    wireStaticControls();
+    lucide.createIcons();
+
+    try {
+      DATA = await window.loadResumeData('resume.yaml');
+    } catch (err) {
+      console.error(err);
+      showLoadError(err);
+      return;
+    }
+
+    state.expandedRoles = new Set(DATA.defaultExpandedRoleIds);
+
+    renderProfile();
+    renderCertifications();
+    renderExperienceHeader();
+    renderProjects();
+    renderEducationSection();
+    renderContact();
+    renderFooter();
+    syncResumePdfLinks();
+    wireDataControls();
+    renderAll();
+  }
+
+  init();
 })();

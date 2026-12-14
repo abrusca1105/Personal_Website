@@ -4,9 +4,18 @@ A clean, modular static website for your digital resume with interactive experie
 
 ## File Structure
 
-- `index.html` — Semantic page layout (Hero, Experience, Featured Projects, Skills, Education & Certifications, Contact).
+- `resume.yaml` — **Single source of truth** for all website content (profile/hero, KPIs, certifications, work experience, featured projects, skills, education, honors, volunteer work, and contact info). Edit and proofread this file to update the site.
+- `index.html` — Semantic page layout shell (loads Tailwind CSS, Lucide icons, and `js-yaml` from CDN).
 - `styles.css` — Custom typography, focus accessibility, and print/PDF layout styles.
-- `data.js` — All structured resume content (`roles`, `exactStart`/`exactEnd`, `featuredProjects`, `skillGroups`, `categories`). Edit this file whenever you want to add a role, update a date, or add a project.
-- `app.js` — Interactive UI behavior (category & skill filtering, search, expand/collapse, dark mode, clipboard copy, toast alerts, and PDF download).
+- `data.js` — Fetches and parses `resume.yaml` via `js-yaml`, normalizes fields, and surfaces clear error messages if a YAML typo occurs.
+- `app.js` — Renders all sections dynamically from `resume.yaml` and handles interactive UI behavior (category & skill filtering, search, expand/collapse, dark mode, clipboard copy, toast alerts, and PDF download).
+- `preview.bat` / `preview.ps1` — Zero-dependency local preview launcher for Windows (double-click `preview.bat` to open at `http://localhost:8080`).
 - `headshot.jpg` — Professional headshot used in the hero and contact cards.
-- `Anthony_Brusca_Resume_2026-12-07.pdf` — Your latest resume wired to every "Download Resume (PDF)" button.
+- `Anthony_Brusca_Resume_2026-12-07.pdf` — Latest resume wired to every "Download Resume (PDF)" button (configured in `resume.yaml`).
+
+## Editing Content
+
+1. Open `resume.yaml` and edit any section (profile, certifications, experience, projects, skills, education, honors, volunteer, or contact).
+2. Double-click `preview.bat` in File Explorer (or run `.\preview.bat` in terminal) to preview locally at `http://localhost:8080` — no Node or Python required.
+   *(Browsers block `fetch('resume.yaml')` when opening `index.html` directly via `file://`, so use `preview.bat` or VS Code Live Server for local previews. On GitHub Pages / `anthonybrusca.com`, it works automatically.)*
+3. Commit and push to GitHub to publish.
