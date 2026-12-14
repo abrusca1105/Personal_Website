@@ -1,10 +1,22 @@
 /* ==========================================================================
-   Anthony Brusca — Resume Data Loader (YAML)
+   Anthony Brusca — Resume Data Loader, ISO Date Formatter & Relation Linker
    Fetches and parses structured resume content from resume.yaml via js-yaml.
+   - Formats all ISO 8601 dates ("YYYY-MM-DD", "YYYY-MM", "YYYY") timezone-safely
+   - Links top-level projects to roles via roleIds (single source of truth)
+   - Computes skill-to-role counts and warns in console on broken references
    To edit content, update resume.yaml — you do not need to edit this file.
    ========================================================================== */
 
 (function () {
+  const MONTHS_SHORT = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+  ];
+  const MONTHS_LONG = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ];
+
   function normalizeValue(val) {
     if (val instanceof Date) {
       return val.toISOString().slice(0, 10);
@@ -22,11 +34,258 @@
     return val;
   }
 
+  /**
+   * Formats an ISO 8601 date string ("YYYY-MM-DD", "YYYY-MM", or "YYYY")
+   * without using local Date() timezone conversion.
+   */
+  function formatIsoDate(iso, options) {
+    if (iso == null || iso === '') return '';
+    const opts = options || {};
+    const str = String(iso).trim();
+    const match = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/.exec(str);
+    if (!match) return str;
+
+    const year = match[1];
+    const monthIdx = match[2] ? parseInt(match[2], 10) - 1 : null;
+    const day = match[3] ? parseInt(match[3], 10) : null;
+    const monthNames = opts.longMonth ? MONTHS_LONG : MONTHS_SHORT;
+
+    if (monthIdx == null || monthIdx < 0 || monthIdx > 11) {
+      return year;
+    }
+    if (opts.monthYearOnly || day == null) {
+      return `${monthNames[monthIdx]} ${year}`;
+    }
+    return `${monthNames[monthIdx]} ${day}, ${year}`;
+  }
+
+  function formatIsoRange(startIso, endIso, options) {
+    const opts = options || {};
+    const startText = formatIsoDate(startIso, opts);
+    const endText = endIso == null || endIso === '' ? 'Present' : formatIsoDate(endIso, opts);
+
+    let range = '';
+    if (startText && endText) {
+      range = startText === endText ? startText : `${startText} – ${endText}`;
+    } else {
+      range = startText || endText;
+    }
+
+    if (opts.note) {
+      range = range ? `${range} (${opts.note})` : opts.note;
+    }
+    return range;
+  }
+
+  function mergeUniqueSkills(primarySkills, extraSkills) {
+    const seen = new Set();
+    const result = [];
+    [...primarySkills, ...extraSkills].forEach((skill) => {
+      if (!skill) return;
+      const key = String(skill).trim().toLowerCase();
+      if (!key || seen.has(key)) return;
+      seen.add(key);
+      result.push(String(skill).trim());
+    });
+    return result;
+  }
+
+  function formatHonorDetail(honor) {
+    if (honor.detail) return honor.detail;
+
+    const parts = [];
+    if (honor.issuer) parts.push(honor.issuer);
+
+    let dateText = '';
+    if (Array.isArray(honor.dates) && honor.dates.length) {
+      dateText = honor.dates.map((d) => formatIsoDate(d)).filter(Boolean).join(', ');
+    } else if (honor.date) {
+      const formatted = formatIsoDate(honor.date);
+      if (honor.dateNote) {
+        dateText = `${honor.dateNote} ${formatted}`;
+      } else if (honor.datePrefix) {
+        dateText = `${honor.datePrefix} ${formatted}`;
+      } else {
+        dateText = formatted;
+      }
+    }
+
+    if (dateText) parts.push(dateText);
+    return parts.join(' · ');
+  }
+
   function normalizeData(raw) {
     const data = normalizeValue(raw || {});
     const profile = data.profile || {};
     const resumePdf = profile.resumePdf || {};
     const pdfFilename = resumePdf.filename || data.resumePdfFilename || '';
+    const pdfMonthYear = resumePdf.date
+      ? formatIsoDate(resumePdf.date, { monthYearOnly: true })
+      : '';
+    const defaultPdfLabel = pdfMonthYear
+      ? `Download Latest Resume (PDF — ${pdfMonthYear})`
+      : 'Download Latest Resume (PDF)';
+
+    // 1. Normalize base roles (dates formatted from ISO startDate/endDate)
+    const rawRoles = Array.isArray(data.roles) ? data.roles : [];
+    const roleMap = new Map();
+    const roles = rawRoles.map((role) => {
+      const endDate = role.endDate === undefined ? null : role.endDate;
+      const normalized = {
+        ...role,
+        startDate: role.startDate || null,
+        endDate,
+        dates: role.dates || formatIsoRange(role.startDate, endDate),
+        current: typeof role.current === 'boolean' ? role.current : !endDate,
+        categories: Array.isArray(role.categories) ? role.categories : [],
+        bullets: Array.isArray(role.bullets) ? role.bullets : [],
+        skills: Array.isArray(role.skills) ? role.skills.map((s) => String(s).trim()) : [],
+        projects: []
+      };
+      roleMap.set(normalized.id, normalized);
+      return normalized;
+    });
+
+    // 2. Normalize unified projects section and link back to roles via roleIds
+    const rawProjects = Array.isArray(data.projects)
+      ? data.projects
+      : Array.isArray(data.featuredProjects)
+        ? data.featuredProjects
+        : [];
+
+    const projects = rawProjects.map((proj) => {
+      const roleIds = Array.isArray(proj.roleIds) ? proj.roleIds : [];
+      const skills = Array.isArray(proj.skills)
+        ? proj.skills
+        : Array.isArray(proj.tools)
+          ? proj.tools
+          : [];
+      const period =
+        proj.period ||
+        formatIsoRange(proj.startDate, proj.endDate, { note: proj.periodNote });
+
+      const linkedRoles = roleIds
+        .map((id) => {
+          const matched = roleMap.get(id);
+          if (!matched) {
+            console.warn(`[resume.yaml] Project "${proj.id || proj.title}" references unknown roleId "${id}".`);
+            return null;
+          }
+          return {
+            id: matched.id,
+            title: matched.title,
+            company: matched.company
+          };
+        })
+        .filter(Boolean);
+
+      return {
+        ...proj,
+        roleIds,
+        linkedRoles,
+        featured: proj.featured === true,
+        showInRole: proj.showInRole !== false,
+        period,
+        skills: skills.map((s) => String(s).trim())
+      };
+    });
+
+    // Attach tagged projects to each role and merge project skills into role skills
+    projects.forEach((proj) => {
+      proj.roleIds.forEach((roleId) => {
+        const role = roleMap.get(roleId);
+        if (!role) return;
+        if (proj.showInRole) {
+          role.projects.push({
+            id: proj.id,
+            name: proj.roleSpotlightTitle || proj.title,
+            details: proj.description,
+            period: proj.period,
+            skills: proj.skills
+          });
+        }
+        if (proj.skills.length) {
+          role.skills = mergeUniqueSkills(role.skills, proj.skills);
+        }
+      });
+    });
+
+    const featuredProjects = projects.filter((p) => p.featured);
+
+    // 3. Normalize skill groups and compute role counts per skill
+    const skillGroups = (Array.isArray(data.skillGroups) ? data.skillGroups : []).map((group) => ({
+      ...group,
+      skills: Array.isArray(group.skills) ? group.skills.map((s) => String(s).trim()) : []
+    }));
+
+    const knownSkills = new Set();
+    skillGroups.forEach((g) => g.skills.forEach((s) => knownSkills.add(s.toLowerCase())));
+
+    const skillRoleCounts = {};
+    roles.forEach((role) => {
+      role.skills.forEach((skill) => {
+        const key = skill.toLowerCase();
+        skillRoleCounts[key] = (skillRoleCounts[key] || 0) + 1;
+        if (knownSkills.size && !knownSkills.has(key)) {
+          console.warn(
+            `[resume.yaml] Skill "${skill}" on role "${role.id}" is not listed in skillGroups.`
+          );
+        }
+      });
+    });
+
+    // 4. Normalize certifications (ISO issuedDate & expirationDate)
+    const certifications = (Array.isArray(data.certifications) ? data.certifications : []).map(
+      (cert) => {
+        const issued =
+          cert.issued || (cert.issuedDate ? formatIsoDate(cert.issuedDate, { longMonth: true }) : '');
+        const validity =
+          cert.validity ||
+          (cert.issuedDate
+            ? formatIsoRange(cert.issuedDate, cert.expirationDate || null)
+            : '');
+        return {
+          ...cert,
+          issued,
+          validity,
+          tags: Array.isArray(cert.tags) ? cert.tags : []
+        };
+      }
+    );
+
+    // 5. Normalize education (ISO startDate, endDate, conferredDate)
+    const education = (Array.isArray(data.education) ? data.education : []).map((edu) => {
+      let dates = edu.dates || '';
+      if (!dates) {
+        const parts = [];
+        if (edu.startDate || edu.endDate) {
+          parts.push(formatIsoRange(edu.startDate, edu.endDate));
+        }
+        if (edu.conferredDate) {
+          parts.push(`Conferred ${formatIsoDate(edu.conferredDate)}`);
+        }
+        dates = parts.join(' · ');
+      }
+      return {
+        ...edu,
+        dates,
+        details: Array.isArray(edu.details) ? edu.details : []
+      };
+    });
+
+    // 6. Normalize honors & volunteer (ISO dates)
+    const honors = (Array.isArray(data.honors) ? data.honors : []).map((honor) => ({
+      ...honor,
+      detail: formatHonorDetail(honor)
+    }));
+
+    const volunteer = (Array.isArray(data.volunteer) ? data.volunteer : []).map((item) => ({
+      ...item,
+      events: (Array.isArray(item.events) ? item.events : []).map((ev) => ({
+        ...ev,
+        displayDate: formatIsoDate(ev.date)
+      }))
+    }));
 
     return {
       profile: {
@@ -39,47 +298,30 @@
         location: profile.location || '',
         headshot: profile.headshot || 'headshot.jpg',
         linkedinUrl: profile.linkedinUrl || '',
-        copyrightYear: profile.copyrightYear || new Date().getFullYear(),
+        copyrightYear: profile.copyrightYear || String(new Date().getFullYear()),
         resumePdf: {
           filename: pdfFilename,
-          contactButtonLabel: resumePdf.contactButtonLabel || 'Download Latest Resume (PDF)'
+          date: resumePdf.date || null,
+          contactButtonLabel: resumePdf.contactButtonLabel || defaultPdfLabel
         },
         heroBadges: Array.isArray(profile.heroBadges) ? profile.heroBadges : [],
         kpis: Array.isArray(profile.kpis) ? profile.kpis : []
       },
       resumePdfFilename: pdfFilename,
-      certifications: Array.isArray(data.certifications) ? data.certifications : [],
+      certifications,
       experienceSection: data.experienceSection || {},
       categories: Array.isArray(data.categories) ? data.categories : [],
       defaultExpandedRoleIds: Array.isArray(data.defaultExpandedRoleIds)
         ? data.defaultExpandedRoleIds
         : [],
-      roles: (Array.isArray(data.roles) ? data.roles : []).map((role) => ({
-        ...role,
-        categories: Array.isArray(role.categories) ? role.categories : [],
-        bullets: Array.isArray(role.bullets) ? role.bullets : [],
-        projects: Array.isArray(role.projects) ? role.projects : [],
-        skills: Array.isArray(role.skills) ? role.skills : []
-      })),
-      featuredProjects: (Array.isArray(data.featuredProjects) ? data.featuredProjects : []).map(
-        (proj) => ({
-          ...proj,
-          tools: Array.isArray(proj.tools) ? proj.tools : []
-        })
-      ),
-      skillGroups: (Array.isArray(data.skillGroups) ? data.skillGroups : []).map((group) => ({
-        ...group,
-        skills: Array.isArray(group.skills) ? group.skills : []
-      })),
-      education: (Array.isArray(data.education) ? data.education : []).map((edu) => ({
-        ...edu,
-        details: Array.isArray(edu.details) ? edu.details : []
-      })),
-      honors: Array.isArray(data.honors) ? data.honors : [],
-      volunteer: (Array.isArray(data.volunteer) ? data.volunteer : []).map((item) => ({
-        ...item,
-        events: Array.isArray(item.events) ? item.events : []
-      })),
+      roles,
+      projects,
+      featuredProjects,
+      skillGroups,
+      skillRoleCounts,
+      education,
+      honors,
+      volunteer,
       contact: {
         heading: (data.contact && data.contact.heading) || "Let's Connect",
         blurb: (data.contact && data.contact.blurb) || '',

@@ -4,10 +4,10 @@ A clean, modular static website for your digital resume with interactive experie
 
 ## File Structure
 
-- `resume.yaml` — **Single source of truth** for all website content (profile/hero, KPIs, certifications, work experience, featured projects, skills, education, honors, volunteer work, and contact info). Edit and proofread this file to update the site.
+- `resume.yaml` — **Single source of truth** for all website content (profile/hero, KPIs, certifications, work experience, unified projects linked via `roleIds`, skills, education, honors, volunteer work, and contact info). All dates use ISO 8601 (`"YYYY-MM-DD"`, `"YYYY-MM"`, `"YYYY"`, or `null` for Present) and are formatted automatically.
 - `index.html` — Semantic page layout shell (loads Tailwind CSS, Lucide icons, and `js-yaml` from CDN).
 - `styles.css` — Custom typography, focus accessibility, and print/PDF layout styles.
-- `data.js` — Fetches and parses `resume.yaml` via `js-yaml`, normalizes fields, and surfaces clear error messages if a YAML typo occurs.
+- `data.js` — Fetches and parses `resume.yaml` via `js-yaml`, formats ISO dates timezone-safely, links `projects` to `roles` via `roleIds`, computes skill-to-role counts, and surfaces clear error/warning messages.
 - `app.js` — Renders all sections dynamically from `resume.yaml` and handles interactive UI behavior (category & skill filtering, search, expand/collapse, dark mode, clipboard copy, toast alerts, and PDF download).
 - `preview.bat` / `preview.ps1` — Zero-dependency local preview launcher for Windows (double-click `preview.bat` to open at `http://localhost:8080`).
 - `headshot.jpg` — Professional headshot used in the hero and contact cards.

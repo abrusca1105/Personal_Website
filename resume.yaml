@@ -1,21 +1,23 @@
 # ==============================================================================
 # Anthony Brusca — Master Resume & Website Content (anthonybrusca.com)
 # ==============================================================================
-# Edit this single file to update any section on the website:
+# Single source of truth for all website content:
 #   1. Profile, Hero & KPIs
 #   2. Certifications
-#   3. Work Experience
-#   4. Featured Projects
-#   5. Skills & Technologies
+#   3. Work Experience (roles)
+#   4. Projects (linked to roles via roleIds; no duplicated project text)
+#   5. Skills & Technologies (matched case-insensitively to roles & projects)
 #   6. Education, Honors & Volunteer Experience
 #   7. Contact Information
 #
-# Quick YAML Tips:
+# Formatting Conventions:
 #   - Use 2 spaces for indentation (never tabs).
-#   - Lines starting with "#" are comments and are ignored by the website.
-#   - If a sentence contains a colon followed by a space (": "), wrap it in
-#     double quotes: "Example: like this."
-#   - Keep ISO dates quoted (e.g., "2025-12-01").
+#   - All dates use ISO 8601 strings (always quoted):
+#       "YYYY-MM-DD" -> Dec 1, 2025
+#       "YYYY-MM"    -> Jun 2018
+#       "YYYY"       -> 2021
+#       null         -> Present (marks role as Current automatically)
+#   - If a single-line sentence contains ": " (colon + space), wrap it in quotes.
 # ==============================================================================
 
 
@@ -32,11 +34,11 @@ profile:
   location: New Jersey
   headshot: headshot.jpg
   linkedinUrl: https://www.linkedin.com/in/anthonybrusca
-  copyrightYear: 2026
+  copyrightYear: "2026"
 
   resumePdf:
     filename: Anthony_Brusca_Resume_2026-12-07.pdf
-    contactButtonLabel: Download Latest Resume (PDF — Dec 2026)
+    date: "2026-12-07"
 
   heroBadges:
     - label: PMI CAPM® Certified (2024–2027)
@@ -70,8 +72,8 @@ certifications:
     name: Certified Associate in Project Management (CAPM®)
     issuer: Project Management Institute (PMI)
     status: Active Credential
-    issued: October 16, 2024
-    validity: Oct 16, 2024 – Oct 16, 2027
+    issuedDate: "2024-10-16"
+    expirationDate: "2027-10-16"
     description: >-
       Globally recognized project management credential validating mastery of
       predictive (Waterfall), Agile, and hybrid project delivery frameworks,
@@ -85,8 +87,9 @@ certifications:
 # ------------------------------------------------------------------------------
 # 3. WORK EXPERIENCE
 #    Audited against official offer letters, HR confirmations, PMI/Credly
-#    records, official Seton Hall University transcript (Dec 19, 2018),
+#    records, official Seton Hall University transcript (2018-12-19),
 #    and stitched across 2019–2026 resume versions.
+#    Projects are defined once in Section 4 and linked here via roleIds.
 # ------------------------------------------------------------------------------
 experienceSection:
   eyebrow: Complete Career Archive (2016–Present)
@@ -117,11 +120,8 @@ roles:
     subtitle: C-Suite Financial & Operational Analytics
     company: MaxSolar, LLC
     location: Edison, NJ
-    dates: Dec 1, 2025 – Present
-    exactStart: "2025-12-01"
-    exactEnd: null
-    datePrecision: verified
-    current: true
+    startDate: "2025-12-01"
+    endDate: null
     categories:
       - data-finance
     summary: >-
@@ -135,7 +135,6 @@ roles:
       - Analyze revenue, margin, operations, and portfolio performance to identify trends, risks, and root causes for C-suite leadership.
       - Partner with department heads to improve data quality, streamline reporting workflows, and enhance forecasting accuracy.
       - Provide insights informing budgeting, resourcing, and long-term capital planning for solar energy clients—including corporate owner organizations, independent power producers (IPPs), and EPCs—across inspections, performance monitoring, and preventative/corrective maintenance.
-    projects: []
     skills:
       - Power BI
       - Microsoft Fabric & Dataflows
@@ -157,11 +156,8 @@ roles:
     subtitle: Business Integration & Architecture Specialist
     company: Accenture
     location: New Jersey / New York Metro
-    dates: Dec 1, 2022 – Nov 26, 2025
-    exactStart: "2022-12-01"
-    exactEnd: "2025-11-26"
-    datePrecision: verified
-    current: false
+    startDate: "2022-12-01"
+    endDate: "2025-11-26"
     categories:
       - pmo-consulting
       - data-finance
@@ -177,27 +173,6 @@ roles:
       - Developed Microsoft Power BI reports sourcing data from SharePoint, Jira Cloud, and internal Web APIs to communicate project progress to leadership and visualize enterprise data structures.
       - Migrated enterprise project data using Power Query (M), VBA, Excel transformations, and native ETL tools in Jira Cloud and Azure DevOps.
       - Built automation utilities with VBA, Power Query (M), and Power Automate across Excel, PowerPoint, and Microsoft Project to reduce manual effort and enable otherwise infeasible workflows.
-    projects:
-      - name: PMO Consultant — Project Tooling Build & Enablement (Semiconductor Manufacturer)
-        details: >-
-          Led a team implementing a custom Azure DevOps (ADO) platform to track
-          requirements, development progress, risks, issues, and decisions across
-          a complex multi-platform, multi-vendor environment. Enabled adoption
-          and deployment of workshop tooling through configuration, training
-          development/delivery, and ongoing support; co-led client/partner
-          requirements-gathering workshops, led data migration/ETL scripting,
-          built custom Power BI governance dashboards, and developed ad-hoc VBA
-          automation.
-      - name: Delivery Tooling & Methods Advisor — PMO Tooling Advisory (Durable Goods Manufacturer)
-        details: >-
-          Evaluated project governance and work management architecture,
-          advising delivery leadership on tooling best practices for successful
-          program execution.
-      - name: Methods Writer & Developer — New Methodology Development (Accenture Internal)
-        details: >-
-          Authored methodology content for global SAP delivery frameworks, built
-          VBA methodology-architecture tooling, managed and maintained Jira
-          Cloud project data integrity, and created enterprise Power BI reports.
     skills:
       - Microsoft Azure DevOps (ADO)
       - Atlassian Jira Cloud
@@ -224,11 +199,8 @@ roles:
     subtitle: SAP Business Integration & Architecture Senior Analyst
     company: Accenture
     location: Florham Park, NJ (New York Metro)
-    dates: Oct 13, 2021 – Nov 30, 2022
-    exactStart: "2021-10-13"
-    exactEnd: "2022-11-30"
-    datePrecision: verified
-    current: false
+    startDate: "2021-10-13"
+    endDate: "2022-11-30"
     categories:
       - pmo-consulting
     summary: >-
@@ -239,7 +211,6 @@ roles:
       - Educated and supported client accounts and company staff across Accenture’s global SAP business unit.
       - Served as Scrum Master and Content Writer for the New SAP Methodology Development initiative, managing, organizing, and planning annual, quarterly/PI, and sprint-level deliverables in Azure DevOps (ADO).
       - Developed internal methods, assets, interactive Excel VBA tools, and Power BI dashboards sourced from SharePoint to enable sales, solutioning, project delivery, and methodology selection.
-    projects: []
     skills:
       - Scrum Master
       - Microsoft Azure DevOps (ADO)
@@ -256,11 +227,8 @@ roles:
     subtitle: Enterprise Systems, Salesforce & Cloud Migration
     company: MaxSolar, LLC
     location: Edison, NJ
-    dates: Jan 1, 2021 – Sep 30, 2021
-    exactStart: "2021-01-01"
-    exactEnd: "2021-09-30"
-    datePrecision: verified
-    current: false
+    startDate: "2021-01-01"
+    endDate: "2021-09-30"
     categories:
       - systems-it
     summary: >-
@@ -273,7 +241,6 @@ roles:
       - Managed company-wide Salesforce training, rollout, feature requests, custom development (SOQL, Apex, Process Builder, Flows, page customization, add-in configuration), and served as sole line of support for all Salesforce inquiries.
       - Led a concurrent migration from Google GSuite, local file storage/VPN, and legacy Active Directory to Microsoft 365 (Azure AD, SharePoint/OneDrive, Office 365) alongside an IT implementation partner, acting as first-line support before escalation to the MSP.
       - Implemented a company-wide mobile device program for field technicians and office support, covering procurement, vendor coordination, setup, training, distribution, and MDM configuration.
-    projects: []
     skills:
       - Salesforce Field Service
       - Salesforce Apex & SOQL
@@ -291,11 +258,8 @@ roles:
     subtitle: Operations Data, Process Architecture & Salesforce Launch
     company: MaxSolar, LLC
     location: Edison, NJ
-    dates: Dec 16, 2019 – Dec 31, 2020
-    exactStart: "2019-12-16"
-    exactEnd: "2020-12-31"
-    datePrecision: verified
-    current: false
+    startDate: "2019-12-16"
+    endDate: "2020-12-31"
     categories:
       - data-finance
       - systems-it
@@ -310,7 +274,6 @@ roles:
       - Collaborated cross-departmentally to evaluate, select, and initiate Salesforce Field Service in the parent company’s org; following a leadership-directed organizational split pre-go-live, worked in tandem with the Director of Software to restart and implement the platform completely in-house.
       - Prepared standardized service contract summaries to streamline data entry, accounting, and CMMS/ERP integration.
       - Supported daily operational activities, performance/maintenance reporting, warehouse inventory tracking, emerging technology evaluation, and special projects.
-    projects: []
     skills:
       - RACI & Process Design
       - Microsoft VBA
@@ -326,11 +289,8 @@ roles:
     subtitle: Commercial & Industrial Solar O&M (EnterSolar / MaxSolar)
     company: MaxSolar, LLC
     location: Edison, NJ
-    dates: Sep 16, 2019 – Dec 15, 2019
-    exactStart: "2019-09-16"
-    exactEnd: "2019-12-15"
-    datePrecision: verified
-    current: false
+    startDate: "2019-09-16"
+    endDate: "2019-12-15"
     categories:
       - early-career
     summary: >-
@@ -338,7 +298,6 @@ roles:
       converting to a full-time Junior Analyst role within three months.
     bullets:
       - Processed operational information across billing, estimation, field service reports, warehouse inventory, manufacturer warranty returns (RMA), client site onboarding, and contract management.
-    projects: []
     skills:
       - Advanced Excel
       - KPI Reporting
@@ -349,11 +308,8 @@ roles:
     subtitle: Global Public Sector Solutions & Operations
     company: AT&T Inc.
     location: Virginia
-    dates: Jun 2018 – Aug 2018
-    exactStart: "2018-06"
-    exactEnd: "2018-08"
-    datePrecision: month-year
-    current: false
+    startDate: "2018-06"
+    endDate: "2018-08"
     categories:
       - data-finance
       - early-career
@@ -364,7 +320,6 @@ roles:
       - Programmed an Excel/VBA automation tool using loops and multi-source data connections to ingest, parse, and reconcile data across databases with disparate fields and keys, accurately matching provisioned services to billing line-items.
       - Built an interactive error-tracking dashboard that automatically generated and saved tailored action documents for each responsible supervisor to audit, verify, and resolve billing inquiries.
       - Delivered direct cost and revenue impact by reducing manual audit labor, capturing missed revenue, eliminating unbilled service expenses, and preventing contractual penalties.
-    projects: []
     skills:
       - Microsoft VBA
       - Advanced Excel
@@ -378,11 +333,8 @@ roles:
     subtitle: Campus AV & Faculty Technology Support
     company: Seton Hall University
     location: South Orange, NJ
-    dates: Aug 2017 – Aug 2018
-    exactStart: "2017-08"
-    exactEnd: "2018-08"
-    datePrecision: month-year
-    current: false
+    startDate: "2017-08"
+    endDate: "2018-08"
     categories:
       - systems-it
       - early-career
@@ -394,7 +346,6 @@ roles:
       - Visited faculty and administrator locations across campus to diagnose equipment issues, provide real-time troubleshooting, and educate employees on proper operation of AV and classroom systems.
       - Acted as evening receptionist supporting students, faculty, administrators, and visitors both in person and over the phone.
       - Performed light audio and video production and media format conversion for campus events.
-    projects: []
     skills:
       - Stakeholder Management
       - Client Advisory
@@ -404,11 +355,8 @@ roles:
     subtitle: Retail Banking & Regulatory Compliance
     company: TD Bank N.A.
     location: New Jersey
-    dates: Jun 2016 – Jul 2017
-    exactStart: "2016-06"
-    exactEnd: "2017-07"
-    datePrecision: month-year
-    current: false
+    startDate: "2016-06"
+    endDate: "2017-07"
     categories:
       - early-career
     summary: >-
@@ -418,7 +366,6 @@ roles:
       - Processed deposits, withdrawals, payments, checks, and large sums of currency with exceptional customer service while querying account databases and guiding customers toward suitable banking products and services.
       - Assisted with vault balancing and recording cash totals, and balanced cash drawers, ATMs, teller cash dispensers, and teller cash recyclers.
       - Followed strict security procedures, escalated anomalous transactions to management, and filed federal regulatory reports on large cash transactions, suspicious activity, and counterfeit notes to mitigate fraud and loss.
-    projects: []
     skills:
       - Financial Analysis
       - Client Advisory
@@ -428,11 +375,8 @@ roles:
     subtitle: Live Broadcast Journalism · 89.5 FM WSOU
     company: WSOU 89.5 FM (Seton Hall University)
     location: South Orange, NJ
-    dates: Sep 2016 – Dec 2016
-    exactStart: "2016-09"
-    exactEnd: "2016-12"
-    datePrecision: month-year
-    current: false
+    startDate: "2016-09"
+    endDate: "2016-12"
     categories:
       - early-career
     summary: >-
@@ -440,7 +384,6 @@ roles:
       University’s student-run radio station.
     bullets:
       - Composed and broadcasted live newscasts on Seton Hall University’s radio station, 89.5 FM WSOU, semi-hourly under tight broadcast deadlines.
-    projects: []
     skills:
       - Executive Communication
       - Writing & Documentation
@@ -450,11 +393,8 @@ roles:
     subtitle: Broadcast Operations & FCC Compliance · 89.5 FM WSOU
     company: WSOU 89.5 FM (Seton Hall University)
     location: South Orange, NJ
-    dates: Jan 2016 – May 2016
-    exactStart: "2016-01"
-    exactEnd: "2016-05"
-    datePrecision: month-year
-    current: false
+    startDate: "2016-01"
+    endDate: "2016-05"
     categories:
       - early-career
     summary: >-
@@ -464,79 +404,135 @@ roles:
       - Answered live calls from listeners to take song requests and provide song information.
       - Entered song data into a structured database to archive play history for public reference.
       - Recorded broadcast power readings in compliance logs to meet FCC regulatory requirements.
-    projects: []
     skills:
       - Writing & Documentation
 
 
 # ------------------------------------------------------------------------------
-# 4. FEATURED ENGAGEMENTS & PROJECTS
+# 4. PROJECTS & ENGAGEMENTS (SINGLE SOURCE OF TRUTH)
+#    Tag each project with roleIds so it automatically appears under the
+#    relevant role(s) in Work Experience. Set featured: true to also showcase
+#    it in the Featured Engagements section.
 # ------------------------------------------------------------------------------
-featuredProjects:
-  - tag: PMO Transformation · Accenture
+projects:
+  - id: semiconductor-ado-bi
+    tag: PMO Transformation · Accenture
     title: Multi-Vendor Semiconductor ADO & BI Enablement
-    period: 2022 – 2025
+    roleSpotlightTitle: PMO Consultant — Project Tooling Build & Enablement (Semiconductor Manufacturer)
+    roleIds:
+      - accenture-consultant
+    featured: true
+    showInRole: true
+    startDate: "2022"
+    endDate: "2025"
     description: >-
       Led an Analyst team to architect and deploy a custom Azure DevOps (ADO)
-      environment tracking requirements, risks, issues, and decisions across
-      multiple vendors, paired with training delivery, automated ETL migration
-      scripts, and executive Power BI governance dashboards.
-    tools:
-      - Azure DevOps
+      environment tracking requirements, development progress, risks, issues,
+      and decisions across a complex multi-platform, multi-vendor environment.
+      Enabled adoption through configuration, training development/delivery,
+      client/partner requirements workshops, automated ETL migration scripts,
+      ad-hoc VBA utilities, and executive Power BI governance dashboards.
+    skills:
+      - Microsoft Azure DevOps (ADO)
       - Power BI
       - Power Query (M)
-      - VBA
-      - Executive Governance
+      - Microsoft VBA
+      - Data Migration
+      - Executive Communication
 
-  - tag: Methodology · Accenture
+  - id: durable-goods-pmo-advisory
+    tag: PMO Advisory · Accenture
+    title: PMO Tooling Advisory (Durable Goods Manufacturer)
+    roleSpotlightTitle: Delivery Tooling & Methods Advisor — PMO Tooling Advisory (Durable Goods Manufacturer)
+    roleIds:
+      - accenture-consultant
+    featured: false
+    showInRole: true
+    startDate: "2022"
+    endDate: "2025"
+    description: >-
+      Evaluated project governance and work management architecture, advising
+      delivery leadership on tooling best practices for successful program
+      execution.
+    skills:
+      - Client Advisory
+      - Executive Communication
+
+  - id: global-sap-methodology
+    tag: Methodology · Accenture
     title: Global SAP Delivery Methodology & Tooling
-    period: 2021 – 2025
+    roleSpotlightTitle: Methods Writer & Developer — New Methodology Development (Accenture Internal)
+    roleIds:
+      - accenture-consultant
+      - accenture-senior-analyst
+    featured: true
+    showInRole: true
+    startDate: "2021"
+    endDate: "2025"
     description: >-
       Authored company-wide Agile, Waterfall, and hybrid delivery methodology
       (SAP Delivery Excellence — Core, Core^Agile, Method One), acted as Scrum
-      Master for internal PI/sprint planning, and built interactive VBA/Power BI
+      Master for internal PI/sprint planning, maintained Jira Cloud project
+      data integrity, and built interactive VBA/Power BI methodology and
       selection tools for global sales and delivery teams.
-    tools:
-      - Agile / Waterfall
+    skills:
+      - Agile Delivery
+      - Waterfall Delivery
       - Scrum Master
-      - Jira Cloud
+      - Atlassian Jira Cloud
       - SharePoint
-      - VBA Tooling
+      - Microsoft VBA
+      - Power BI
 
-  - tag: Enterprise Systems · MaxSolar
+  - id: salesforce-field-service
+    tag: Enterprise Systems · MaxSolar
     title: Salesforce Field Service Implementation
-    period: 2020 – 2021
+    roleIds:
+      - maxsolar-systems-analyst
+      - maxsolar-junior-analyst
+    featured: true
+    showInRole: true
+    startDate: "2020"
+    endDate: "2021"
     description: >-
       Co-led the in-house restart and full company-wide deployment of Salesforce
       Field Service—configuring time tracking, case management, work orders,
       scheduling, Apex/SOQL, Flows, Conga Composer, and SharinPix to automate
       field service reports and draft accounting invoices.
-    tools:
+    skills:
       - Salesforce Field Service
-      - Apex / SOQL
-      - Flows
+      - Salesforce Apex & SOQL
+      - Salesforce Flows & Process Builder
       - Conga Composer
       - SharinPix
 
-  - tag: Cloud & IT Infrastructure · MaxSolar
+  - id: m365-azure-ad-mdm
+    tag: Cloud & IT Infrastructure · MaxSolar
     title: Microsoft 365, Azure AD & Mobile MDM Migration
-    period: 2021 (Concurrent)
+    roleIds:
+      - maxsolar-systems-analyst
+    featured: true
+    showInRole: true
+    startDate: "2021"
+    endDate: "2021"
+    periodNote: Concurrent
     description: >-
       Executed concurrently with the Salesforce rollout: led the migration from
       Google GSuite, local VPN file storage, and legacy Active Directory to
       Microsoft 365 (Azure AD, SharePoint/OneDrive), while launching a field
       technician mobile device and MDM program.
-    tools:
-      - Microsoft 365
-      - Azure AD
-      - SharePoint / OneDrive
-      - Google GSuite
-      - MDM
+    skills:
+      - Microsoft 365 & Azure AD
+      - SharePoint
+      - Google Workspace
+      - MDM Administration
       - Vendor Management
 
 
 # ------------------------------------------------------------------------------
 # 5. SKILLS & TECHNOLOGIES
+#    Skill names match case-insensitively against roles and tagged projects.
+#    Clicking any skill used in 1+ roles filters the Work Experience timeline.
 # ------------------------------------------------------------------------------
 skillGroups:
   - name: Data, BI & Automation
@@ -614,7 +610,9 @@ education:
   - type: Undergraduate Degree
     institution: Seton Hall University
     school: Stillman School of Business · South Orange, NJ
-    dates: Fall 2015 – Fall 2018 · Conferred Dec 19, 2018
+    startDate: "2015-09"
+    endDate: "2018-12"
+    conferredDate: "2018-12-19"
     details:
       - label: Degree
         value: B.S. in Business Administration
@@ -629,13 +627,24 @@ education:
 
 honors:
   - title: Departmental Honors Citation
-    detail: Seton Hall University · May 19, 2019
+    issuer: Seton Hall University
+    date: "2019-05-19"
   - title: Magna Cum Laude
-    detail: Seton Hall University · Conferred Dec 19, 2018
+    issuer: Seton Hall University
+    datePrefix: Conferred
+    date: "2018-12-19"
   - title: Dean’s List
-    detail: Seton Hall University · Fall 2015, Spring 2016, Fall 2016, Fall 2017, Spring 2018
+    issuer: Seton Hall University
+    dates:
+      - "2015-12"
+      - "2016-05"
+      - "2016-12"
+      - "2017-12"
+      - "2018-05"
   - title: Quarterly Spotlight Award — Operations
-    detail: EnterSolar / MaxSolar · Winter 2020
+    issuer: EnterSolar / MaxSolar
+    date: "2020"
+    dateNote: Winter
     secondary: true
 
 volunteer:
@@ -643,25 +652,25 @@ volunteer:
     organization: GMHC · Team Accenture
     description: Participated and fundraised with Team Accenture supporting GMHC’s community programs.
     events:
-      - date: May 18, 2025
+      - date: "2025-05-18"
         location: Central Park, New York, NY
-      - date: May 19, 2024
+      - date: "2024-05-19"
         location: Central Park, New York, NY
 
   - title: Community Tree Plantings
     organization: NJ Tree Foundation
     description: Volunteered in annual urban tree-planting events supporting neighborhood greening.
     events:
-      - date: Oct 5, 2024
+      - date: "2024-10-05"
         location: Goldsmith Avenue, Newark, NJ
-      - date: Oct 14, 2023
+      - date: "2023-10-14"
         location: 30 Pomona Ave, Newark, NJ
 
   - title: Intern Day of Impact
     organization: AT&T
     description: Volunteered as an AT&T representative supporting local food distribution efforts.
     events:
-      - date: Jun 28, 2018
+      - date: "2018-06-28"
         location: Capital Area Food Bank, Washington, D.C.
 
 

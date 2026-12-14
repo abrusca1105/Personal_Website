@@ -316,7 +316,7 @@
                          .map(
                            (ev) => `
                          <li class="flex items-baseline gap-1.5">
-                           <span class="font-semibold text-slate-800 dark:text-slate-200 shrink-0">${escapeHtml(ev.date)}</span>
+                           <span class="font-semibold text-slate-800 dark:text-slate-200 shrink-0">${escapeHtml(ev.displayDate || ev.date)}</span>
                            <span>&middot; ${escapeHtml(ev.location)}</span>
                          </li>`
                          )
@@ -537,7 +537,7 @@
           : '';
 
         return `
-          <article class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm hover:border-brand-300 dark:hover:border-brand-700 transition-colors print-break-avoid">
+          <article id="role-${escapeHtml(role.id)}" class="scroll-mt-24 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm hover:border-brand-300 dark:hover:border-brand-700 transition-colors print-break-avoid">
             <div class="p-5 sm:p-6">
               <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                 <div class="space-y-1">
@@ -633,20 +633,77 @@
             <span class="text-slate-500 dark:text-slate-400">${escapeHtml(proj.period)}</span>
           </div>
           <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-2">${escapeHtml(proj.title)}</h3>
+          ${
+            proj.linkedRoles && proj.linkedRoles.length
+              ? `<div class="flex flex-wrap items-center gap-1.5 mt-2">
+                   ${proj.linkedRoles
+                     .map(
+                       (lr) =>
+                         `<button type="button" data-jump-role="${escapeHtml(lr.id)}" class="jump-role-btn inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-brand-50 dark:bg-brand-950/60 border border-brand-200/80 dark:border-brand-800 text-[11px] font-semibold text-brand-700 dark:text-brand-300 hover:bg-brand-100 dark:hover:bg-brand-900/60 transition-colors">
+                            <i data-lucide="briefcase" class="w-3 h-3"></i>
+                            <span>${escapeHtml(lr.title)}</span>
+                          </button>`
+                     )
+                     .join('')}
+                 </div>`
+              : ''
+          }
           <p class="text-sm text-slate-600 dark:text-slate-300 mt-2.5 leading-relaxed">${escapeHtml(proj.description)}</p>
         </div>
         <div class="flex flex-wrap gap-1.5 mt-4 pt-4 border-t border-slate-200/70 dark:border-slate-800">
-          ${proj.tools
-            .map(
-              (t) =>
-                `<span class="px-2.5 py-1 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300">${escapeHtml(t)}</span>`
-            )
+          ${proj.skills
+            .map((skill) => {
+              const count = DATA.skillRoleCounts[skill.toLowerCase()] || 0;
+              const isActive =
+                state.activeSkill && state.activeSkill.toLowerCase() === skill.toLowerCase();
+              if (count > 0) {
+                const cls = isActive
+                  ? 'bg-brand-700 text-white border-brand-700'
+                  : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-brand-500 hover:text-brand-700 dark:hover:text-brand-300';
+                return `<button type="button" data-project-skill="${escapeHtml(skill)}" title="Filter ${count} matching ${count === 1 ? 'role' : 'roles'}" class="project-skill-btn px-2.5 py-1 rounded-md border text-xs font-medium transition-colors ${cls}">${escapeHtml(skill)}</button>`;
+              }
+              return `<span class="px-2.5 py-1 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300">${escapeHtml(skill)}</span>`;
+            })
             .join('')}
         </div>
       </article>
     `
       )
       .join('');
+
+    grid.querySelectorAll('.jump-role-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const roleId = btn.getAttribute('data-jump-role');
+        state.category = 'all';
+        state.activeSkill = null;
+        state.searchQuery = '';
+        const searchInput = document.getElementById('experience-search');
+        const clearBtn = document.getElementById('clear-search-btn');
+        if (searchInput) searchInput.value = '';
+        if (clearBtn) clearBtn.classList.add('hidden');
+        state.expandedRoles.add(roleId);
+        renderAll();
+        const target = document.getElementById(`role-${roleId}`);
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
+
+    grid.querySelectorAll('.project-skill-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const skill = btn.getAttribute('data-project-skill');
+        state.activeSkill =
+          state.activeSkill && state.activeSkill.toLowerCase() === skill.toLowerCase()
+            ? null
+            : skill;
+        state.category = 'all';
+        renderAll();
+        if (state.activeSkill) {
+          document.getElementById('experience').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
   }
 
   function renderSkills() {
@@ -664,11 +721,16 @@
         <div class="flex flex-wrap gap-1.5">
           ${group.skills
             .map((skill) => {
-              const active = state.activeSkill === skill;
-              const cls = active
-                ? 'bg-brand-700 text-white border-brand-700 shadow-sm'
-                : 'bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-brand-500 hover:text-brand-700 dark:hover:text-brand-300';
-              return `<button type="button" data-matrix-skill="${escapeHtml(skill)}" class="matrix-skill-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${cls}">${escapeHtml(skill)}</button>`;
+              const count = DATA.skillRoleCounts[skill.toLowerCase()] || 0;
+              const active =
+                state.activeSkill && state.activeSkill.toLowerCase() === skill.toLowerCase();
+              if (count > 0) {
+                const cls = active
+                  ? 'bg-brand-700 text-white border-brand-700 shadow-sm'
+                  : 'bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-brand-500 hover:text-brand-700 dark:hover:text-brand-300';
+                return `<button type="button" data-matrix-skill="${escapeHtml(skill)}" title="Used in ${count} ${count === 1 ? 'role' : 'roles'} — click to filter" class="matrix-skill-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${cls}">${escapeHtml(skill)} <span class="opacity-65 text-[11px]">(${count})</span></button>`;
+              }
+              return `<span title="Listed in skills profile" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-dashed border-slate-200 dark:border-slate-700/80 bg-slate-50/60 dark:bg-slate-800/40 text-slate-500 dark:text-slate-400">${escapeHtml(skill)}</span>`;
             })
             .join('')}
         </div>
@@ -680,7 +742,10 @@
     grid.querySelectorAll('.matrix-skill-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const skill = btn.getAttribute('data-matrix-skill');
-        state.activeSkill = state.activeSkill === skill ? null : skill;
+        state.activeSkill =
+          state.activeSkill && state.activeSkill.toLowerCase() === skill.toLowerCase()
+            ? null
+            : skill;
         state.category = 'all';
         renderAll();
         if (state.activeSkill) {
@@ -765,6 +830,7 @@
   function renderAll() {
     renderCategoryFilters();
     renderExperience();
+    renderProjects();
     renderSkills();
     lucide.createIcons();
   }
@@ -867,7 +933,6 @@
     renderProfile();
     renderCertifications();
     renderExperienceHeader();
-    renderProjects();
     renderEducationSection();
     renderContact();
     renderFooter();
