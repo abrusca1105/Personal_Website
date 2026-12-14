@@ -167,7 +167,7 @@ roles:
       methodology.
     bullets:
       - Advised client-facing projects on PMIS and work management tool best practices, recommending and implementing solutions to resolve inefficiencies and tooling gaps.
-      - Authored company-wide project management methodology at SAP Delivery Excellence (Core, Core^Agile, and Method One), covering project tooling across Agile, Waterfall, and hybrid delivery models.
+      - Authored company-wide project management methodology, covering project tooling across Agile, Waterfall, and hybrid delivery models.
       - Led a team of Analysts in designing and implementing a custom Microsoft Azure DevOps (ADO) configuration and executive Power BI dashboards adopted across leadership stakeholders.
       - Configured and maintained enterprise work management platforms including Microsoft Azure DevOps (ADO), Atlassian Jira Cloud, and Smartsheet.
       - Developed Microsoft Power BI reports sourcing data from SharePoint, Jira Cloud, and internal Web APIs to communicate project progress to leadership and visualize enterprise data structures.
@@ -307,7 +307,7 @@ roles:
     title: Summer Intern
     subtitle: Global Public Sector Solutions & Operations
     company: AT&T Inc.
-    location: Virginia
+    location: Oakton, VA
     startDate: "2018-06"
     endDate: "2018-08"
     categories:
