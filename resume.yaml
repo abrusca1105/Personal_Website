@@ -31,7 +31,7 @@ profile:
   pageTitle: Anthony Brusca — Financial Data Analyst & PMO Consultant
   headline: Financial Data Analyst · PMO & Enterprise Systems Consultant
   tagline: Turning complex financial, operational, and project data into clear executive decisions.
-  location: New Jersey
+  location: NY/NJ Metro Area
   headshot: headshot.jpg
   linkedinUrl: https://www.linkedin.com/in/anthonybrusca
   copyrightYear: "2026"
@@ -48,14 +48,13 @@ profile:
     - label: B.S.B.A. IT Mgmt · Minor in Economics
       icon: graduation-cap
       href: "#education"
-    - label: New Jersey
+    - label: NY/NJ Metro Area
       icon: map-pin
 
   kpis:
     - value: 7+ Yrs
       label: Analytics, PMO & Systems
-    - value: 14 Roles
-      label: MaxSolar, Accenture, AT&T & more
+      href: "#experience"
     - value: CAPM®
       label: PMI Certified · Active to 2027
       icon: badge-check
@@ -157,7 +156,7 @@ roles:
     title: PMO Consultant
     subtitle: Business Integration & Architecture Specialist
     company: Accenture
-    location: New Jersey / New York Metro
+    location: NY/NJ Metro Area / New York Metro
     startDate: "2022-12-01"
     endDate: "2025-11-26"
     categories:
@@ -747,7 +746,7 @@ contact:
   blurb: >-
     Open to conversations around financial analytics, capital projects
     modernization, PMO tooling architecture, and enterprise BI leadership.
-  cardCaption: New Jersey · anthonybrusca.com
+  cardCaption: NY/NJ Metro Area · anthonybrusca.com
   items:
     - label: Domain Email
       value: email@AnthonyBrusca.com
