@@ -843,11 +843,11 @@
             data-tl-dot="bg-amber-500"
             aria-label="${escapeHtml(`${cert.name}, issued ${cert.issued}`)}"
             style="left:${leftPct.toFixed(2)}%;"
-            class="tl-milestone group absolute top-1/2 -translate-y-1/2 z-20 focus:outline-none"
+            class="tl-milestone group absolute top-1/2 -translate-y-1/2 w-0 h-0 z-20 focus:outline-none"
           >
-            <span class="block w-2.5 h-2.5 -translate-x-1/2 rotate-45 bg-amber-500 group-hover:bg-amber-600 ring-2 ring-white dark:ring-slate-950 shadow-sm transition-transform group-hover:scale-125"></span>
+            <span class="absolute top-1/2 left-0 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rotate-45 bg-amber-500 group-hover:bg-amber-600 ring-2 ring-white dark:ring-slate-950 shadow-sm transition-transform group-hover:scale-125"></span>
             <span class="absolute top-1/2 -translate-y-1/2 ${
-              labelOnLeft ? 'right-3.5' : 'left-3.5'
+              labelOnLeft ? 'right-3' : 'left-3'
             } inline-flex items-center gap-1 text-[11px] font-bold text-amber-800 dark:text-amber-300 group-hover:underline whitespace-nowrap">
               <span>CAPM&reg;</span>${
                 shortDate
