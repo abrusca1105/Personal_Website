@@ -739,7 +739,31 @@ volunteer:
 
 
 # ------------------------------------------------------------------------------
-# 7. CONTACT INFORMATION
+# 7. AVAILABILITY & LOCATION
+# ------------------------------------------------------------------------------
+availability:
+  eyebrow: Availability & Location
+  heading: Flexible Work & Nationwide Mobility
+  blurb: >-
+    Open to remote opportunities nationwide and relocation anywhere in the U.S.,
+    as well as hybrid or on-site roles across the NY/NJ metro area. The map
+    shows my current local commute footprint—not a geographic limit.
+  mapCaption: Current local hybrid/on-site commute area (12 NJ counties, Manhattan & Staten Island). Hover any shaded county to inspect.
+  badges:
+    - label: Remote
+      detail: U.S. nationwide
+      icon: globe
+      highlight: true
+    - label: Hybrid & On-Site
+      detail: Current NY/NJ metro commute area
+      icon: building-2
+    - label: Open to Relocating Nationally
+      detail: U.S. domestic mobility
+      icon: compass
+
+
+# ------------------------------------------------------------------------------
+# 8. CONTACT INFORMATION
 # ------------------------------------------------------------------------------
 contact:
   heading: Let's Connect

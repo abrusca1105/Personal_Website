@@ -444,6 +444,18 @@
       education,
       honors,
       volunteer,
+      availability: {
+        eyebrow: (data.availability && data.availability.eyebrow) || 'Availability & Location',
+        heading:
+          (data.availability && data.availability.heading) ||
+          'Flexible Work & Nationwide Mobility',
+        blurb: (data.availability && data.availability.blurb) || '',
+        mapCaption: (data.availability && data.availability.mapCaption) || '',
+        badges:
+          data.availability && Array.isArray(data.availability.badges)
+            ? data.availability.badges
+            : []
+      },
       contact: {
         heading: (data.contact && data.contact.heading) || "Let's Connect",
         blurb: (data.contact && data.contact.blurb) || '',

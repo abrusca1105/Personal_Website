@@ -346,6 +346,117 @@
     grid.innerHTML = educationCardHtml + honorsCardHtml + volunteerCardHtml;
   }
 
+  function renderAvailability() {
+    const container = document.getElementById('availability-details');
+    if (!container || !DATA.availability) return;
+
+    const av = DATA.availability;
+    const badgesHtml = av.badges
+      .map((badge) => {
+        const isHi = badge.highlight === true;
+        const cls = isHi
+          ? 'bg-brand-700 text-white border-brand-700 shadow-sm'
+          : 'bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700';
+        const iconCls = isHi ? 'text-brand-200' : 'text-brand-700 dark:text-brand-400';
+        const detailCls = isHi ? 'text-brand-100' : 'text-slate-500 dark:text-slate-400';
+
+        return `
+          <div class="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full border text-sm transition-colors ${cls}">
+            ${badge.icon ? `<i data-lucide="${escapeHtml(badge.icon)}" class="w-4 h-4 shrink-0 ${iconCls}"></i>` : ''}
+            <span class="font-bold">${escapeHtml(badge.label)}</span>
+            ${
+              badge.detail
+                ? `<span class="text-xs font-medium ${detailCls}">&middot; ${escapeHtml(badge.detail)}</span>`
+                : ''
+            }
+          </div>`;
+      })
+      .join('');
+
+    container.innerHTML = `
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider text-brand-700 dark:text-brand-400">${escapeHtml(av.eyebrow)}</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1">${escapeHtml(av.heading)}</h2>
+        <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 mt-3 leading-relaxed max-w-xl">
+          ${escapeHtml(av.blurb)}
+        </p>
+      </div>
+
+      <div class="flex flex-wrap gap-2.5">
+        ${badgesHtml}
+      </div>
+
+      <div class="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2.5 text-xs text-slate-600 dark:text-slate-400">
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <span class="inline-flex items-center gap-2 font-medium text-slate-700 dark:text-slate-300">
+            <span class="w-3.5 h-3.5 rounded-sm bg-[#7c95ad] dark:bg-[#3b6388] border border-slate-600/60 dark:border-slate-400/60 shrink-0"></span>
+            <span>Current Local Commute Area (14 counties)</span>
+          </span>
+          <span class="inline-flex items-center gap-2">
+            <span class="w-3.5 h-3.5 rounded-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 shrink-0"></span>
+            <span>Outside Local Commute (Remote / Relocation)</span>
+          </span>
+        </div>
+        <p id="commute-map-status" class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 no-print">
+          <i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5 text-brand-700 dark:text-brand-400 shrink-0"></i>
+          <span>${escapeHtml(av.mapCaption || 'Hover any shaded county on the map to inspect.')}</span>
+        </p>
+      </div>
+    `;
+  }
+
+  function wireCommuteMapTooltip() {
+    const wrapper = document.getElementById('commute-map-wrapper');
+    const tooltip = document.getElementById('commute-map-tooltip');
+    if (!wrapper || !tooltip) return;
+
+    const counties = wrapper.querySelectorAll('.commute-county');
+    const defaultCaption =
+      (DATA && DATA.availability && DATA.availability.mapCaption) ||
+      'Hover any shaded county on the map to inspect.';
+
+    const setStatus = (countyName) => {
+      const statusEl = document.getElementById('commute-map-status');
+      if (!statusEl) return;
+      if (countyName) {
+        statusEl.innerHTML = `<span class="w-2.5 h-2.5 rounded-sm bg-brand-700 shrink-0"></span><span class="font-semibold text-slate-800 dark:text-slate-100">${escapeHtml(countyName)}</span><span class="text-slate-400">&middot;</span><span>Within current local commute area</span>`;
+      } else {
+        statusEl.innerHTML = `<i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5 text-brand-700 dark:text-brand-400 shrink-0"></i><span>${escapeHtml(defaultCaption)}</span>`;
+        lucide.createIcons();
+      }
+    };
+
+    const positionTooltip = (e) => {
+      const rect = wrapper.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top - 10;
+      tooltip.style.left = `${x}px`;
+      tooltip.style.top = `${y}px`;
+    };
+
+    counties.forEach((path) => {
+      path.setAttribute('tabindex', '0');
+      path.addEventListener('mouseenter', (e) => {
+        const name = path.getAttribute('data-county');
+        if (!name) return;
+        tooltip.textContent = name;
+        tooltip.classList.remove('hidden');
+        positionTooltip(e);
+        setStatus(name);
+      });
+      path.addEventListener('mousemove', positionTooltip);
+      path.addEventListener('mouseleave', () => {
+        tooltip.classList.add('hidden');
+        setStatus(null);
+      });
+      path.addEventListener('focus', () => {
+        const name = path.getAttribute('data-county');
+        if (name) setStatus(name);
+      });
+      path.addEventListener('blur', () => setStatus(null));
+    });
+  }
+
   function renderContact() {
     const card = document.getElementById('contact-card');
     if (!card) return;
@@ -1652,10 +1763,12 @@
     renderCertifications();
     renderExperienceHeader();
     renderEducationSection();
+    renderAvailability();
     renderContact();
     renderFooter();
     syncResumePdfLinks();
     wireDataControls();
+    wireCommuteMapTooltip();
     renderAll();
 
     // If the visitor landed directly on a section hash (e.g., #education), re-scroll after async render

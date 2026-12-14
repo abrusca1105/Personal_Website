@@ -32,6 +32,112 @@ body {
   animation: roleTargetFlash 1.2s ease-out;
 }
 
+/* Availability & Local Commute SVG Map */
+:root {
+  --map-vignette-color: #ffffff;
+}
+
+.dark {
+  --map-vignette-color: #020617;
+}
+
+.commute-map-svg .map-water {
+  fill: #e8f1f8;
+}
+
+.dark .commute-map-svg .map-water {
+  fill: #0b192c;
+}
+
+.commute-map-svg .context-county {
+  fill: #ffffff;
+  stroke: #cbd5e1;
+  stroke-width: 0.75;
+  stroke-linejoin: round;
+}
+
+.dark .commute-map-svg .context-county {
+  fill: #0f172a;
+  stroke: #1e293b;
+}
+
+.commute-map-svg .commute-county {
+  fill: #7c95ad;
+  stroke: #334155;
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+  cursor: pointer;
+  transition: fill 160ms ease, stroke 160ms ease;
+}
+
+.commute-map-svg .commute-county:hover,
+.commute-map-svg .commute-county:focus-visible {
+  fill: #004484;
+  stroke: #002a54;
+  outline: none;
+}
+
+.dark .commute-map-svg .commute-county {
+  fill: #3b6388;
+  stroke: #94a3b8;
+}
+
+.dark .commute-map-svg .commute-county:hover,
+.dark .commute-map-svg .commute-county:focus-visible {
+  fill: #4990db;
+  stroke: #e2e8f0;
+}
+
+.commute-map-svg .map-state-border {
+  fill: none;
+  stroke: #475569;
+  stroke-width: 1.35;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.dark .commute-map-svg .map-state-border {
+  stroke: #64748b;
+}
+
+.commute-map-svg .map-region-label {
+  font-size: 11px;
+  font-weight: 600;
+  fill: #1e293b;
+  letter-spacing: 0.01em;
+  paint-order: stroke;
+  stroke: rgba(255, 255, 255, 0.88);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.dark .commute-map-svg .map-region-label {
+  fill: #f1f5f9;
+  stroke: rgba(2, 6, 23, 0.85);
+}
+
+.commute-map-svg .map-water-label {
+  font-size: 10.5px;
+  font-style: italic;
+  font-weight: 500;
+  fill: #64748b;
+  letter-spacing: 0.04em;
+}
+
+.dark .commute-map-svg .map-water-label {
+  fill: #94a3b8;
+}
+
+.commute-map-svg .map-callout-line {
+  stroke: #475569;
+  stroke-width: 0.9;
+}
+
+.dark .commute-map-svg .map-callout-line {
+  stroke: #94a3b8;
+}
+
 /* Smooth focus rings for keyboard navigation */
 a:focus-visible,
 button:focus-visible,
