@@ -354,8 +354,8 @@ roles:
     subtitle: Retail Banking & Regulatory Compliance
     company: TD Bank N.A.
     location: New Jersey
-    startDate: "2016-06"
-    endDate: "2017-07"
+    startDate: "2016-07-05"
+    endDate: "2017-07-29"
     categories:
       - early-career
     summary: >-
@@ -411,8 +411,8 @@ roles:
     subtitle: High-Volume Retail & Customer Service
     company: Wawa, Inc.
     location: New Jersey
-    startDate: "2016-03"
-    endDate: "2016-05"
+    startDate: "2016-01-09"
+    endDate: "2016-07-03"
     categories:
       - early-career
     summary: >-
