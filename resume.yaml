@@ -410,7 +410,7 @@ roles:
     title: Customer Service Associate
     subtitle: High-Volume Retail & Customer Service
     company: Wawa, Inc.
-    location: New Jersey
+    location: Red Bank, NJ
     startDate: "2016-01-09"
     endDate: "2016-07-03"
     categories:
@@ -427,7 +427,7 @@ roles:
     title: Crew Trainer
     subtitle: Team Onboarding & Shift Operations
     company: McDonald's
-    location: New Jersey
+    location: Atlantic Highlands, NJ
     startDate: "2015-01"
     endDate: "2015-07"
     categories:
@@ -444,7 +444,7 @@ roles:
     title: Crew
     subtitle: Food Service & Customer Operations
     company: McDonald's
-    location: New Jersey
+    location: Atlantic Highlands, NJ
     startDate: "2014-05"
     endDate: "2015-01"
     categories:

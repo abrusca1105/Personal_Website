@@ -1180,165 +1180,141 @@
 
     list.innerHTML = displayGroups
       .map((group) => {
-        const span = group.span;
+        const span = group.span || {
+          company: group.roles[0].company,
+          dates: group.roles[0].dates,
+          duration: group.roles[0].duration,
+          current: group.roles[0].current,
+          locations: group.roles[0].location ? [group.roles[0].location] : [],
+          roles: group.roles
+        };
+        const isMultiVisible = group.roles.length > 1;
+        const isMultiSpan = span.roles.length > 1;
+        const multiLoc = span.locations.length > 1;
+        const catMeta =
+          TIMELINE_CATEGORY_META[getTimelineCategory(group.roles[0])] ||
+          TIMELINE_CATEGORY_META['on-campus'];
 
-        // Multi-role continuous employer container (LinkedIn-style promotion grouping)
-        if (group.roles.length > 1 && span) {
-          const multiLoc = span.locations.length > 1;
-          const catMeta =
-            TIMELINE_CATEGORY_META[getTimelineCategory(group.roles[0])] ||
-            TIMELINE_CATEGORY_META['on-campus'];
+        const nestedRolesHtml = group.roles
+          .map((role, idx) => {
+            const isExpanded = state.expandedRoles.has(role.id) || hasActiveFilter;
+            const isLast = idx === group.roles.length - 1;
+            const showRoleDatePill = isMultiSpan;
+            const railPaddingCls = isMultiVisible ? 'pl-6 sm:pl-7' : '';
+            const separatorCls =
+              isMultiVisible && !isLast
+                ? 'pb-6 mb-6 border-b border-slate-100 dark:border-slate-800/80'
+                : '';
 
-          const nestedRolesHtml = group.roles
-            .map((role, idx) => {
-              const isExpanded = state.expandedRoles.has(role.id) || hasActiveFilter;
-              const isLast = idx === group.roles.length - 1;
-              return `
-                <article id="role-${escapeHtml(role.id)}" class="scroll-mt-24 relative pl-6 sm:pl-7 ${
-                  isLast ? '' : 'pb-6 mb-6 border-b border-slate-100 dark:border-slate-800/80'
-                } print-break-avoid">
-                  <!-- Vertical progression rail -->
-                  ${
-                    isLast
-                      ? ''
-                      : '<span class="absolute left-[7px] top-4 bottom-[-28px] w-0.5 bg-slate-200 dark:bg-slate-700/80" aria-hidden="true"></span>'
-                  }
-                  <span class="absolute left-[2px] top-1.5 w-3 h-3 rounded-full ${escapeHtml(catMeta.dot)} ring-4 ring-white dark:ring-slate-900" aria-hidden="true"></span>
+            return `
+              <article id="role-${escapeHtml(role.id)}" class="scroll-mt-24 relative ${railPaddingCls} ${separatorCls} print-break-avoid">
+                ${
+                  isMultiVisible
+                    ? `${
+                        isLast
+                          ? ''
+                          : '<span class="absolute left-[7px] top-4 bottom-[-28px] w-0.5 bg-slate-200 dark:bg-slate-700/80" aria-hidden="true"></span>'
+                      }
+                      <span class="absolute left-[2px] top-1.5 w-3 h-3 rounded-full ${escapeHtml(catMeta.dot)} ring-4 ring-white dark:ring-slate-900" aria-hidden="true"></span>`
+                    : ''
+                }
 
-                  <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
-                    <div class="space-y-1">
-                      <div class="flex flex-wrap items-center gap-2">
-                        <h4 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">${escapeHtml(role.title)}</h4>
-                        ${
-                          role.current
-                            ? '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300">Current</span>'
-                            : ''
-                        }
-                      </div>
-                      <div class="text-sm font-medium text-slate-600 dark:text-slate-400">
-                        ${escapeHtml(role.subtitle)}
-                      </div>
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
+                  <div class="space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <h4 class="${isMultiVisible ? 'text-base sm:text-lg' : 'text-lg sm:text-xl'} font-bold text-slate-900 dark:text-white">${escapeHtml(role.title)}</h4>
                       ${
-                        multiLoc
-                          ? `<div class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                               <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400"></i>
-                               <span>${escapeHtml(role.location)}</span>
-                             </div>`
+                        role.current && isMultiSpan
+                          ? '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300">Current</span>'
                           : ''
                       }
                     </div>
-                    <div class="flex sm:flex-col items-center sm:items-end justify-between gap-1.5 shrink-0">
-                      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300">
-                        <i data-lucide="calendar" class="w-3.5 h-3.5 text-brand-700 dark:text-brand-400"></i>
-                        <span>${escapeHtml(role.dates)}</span>
-                        ${
-                          role.duration
-                            ? `<span class="text-slate-400 dark:text-slate-500">&middot;</span><span class="text-brand-700 dark:text-brand-300 font-bold">${escapeHtml(role.duration)}</span>`
-                            : ''
-                        }
-                      </span>
-                      <button type="button" data-toggle-role="${escapeHtml(role.id)}" class="role-toggle-btn no-print inline-flex items-center gap-1 text-xs font-semibold text-brand-700 dark:text-brand-300 hover:underline">
-                        <span>${isExpanded ? 'Hide details' : 'Show details'}</span>
-                        <i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-3.5 h-3.5"></i>
-                      </button>
-                    </div>
-                  </div>
-
-                  ${renderRoleDetailsBlock(role, isExpanded)}
-                </article>`;
-            })
-            .join('');
-
-          return `
-            <section class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm hover:border-brand-300 dark:hover:border-brand-700 transition-colors overflow-hidden print-break-avoid">
-              <div class="px-5 sm:px-6 py-4 bg-slate-50/80 dark:bg-slate-800/40 border-b border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div class="flex items-start sm:items-center gap-3">
-                  <div class="w-9 h-9 rounded-xl ${escapeHtml(catMeta.dot)}/10 dark:${escapeHtml(catMeta.dot)}/20 flex items-center justify-center shrink-0">
-                    <span class="w-3 h-3 rounded-sm ${escapeHtml(catMeta.dot)}"></span>
-                  </div>
-                  <div>
-                    <div class="flex flex-wrap items-center gap-2">
-                      <h3 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">${escapeHtml(span.company)}</h3>
-                      <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300">${group.roles.length} roles</span>
+                    <div class="text-sm font-medium text-slate-600 dark:text-slate-400">
+                      ${escapeHtml(role.subtitle)}
                     </div>
                     ${
-                      !multiLoc && span.locations[0]
-                        ? `<div class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mt-0.5">
+                      multiLoc && role.location
+                        ? `<div class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                              <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400"></i>
-                             <span>${escapeHtml(span.locations[0])}</span>
+                             <span>${escapeHtml(role.location)}</span>
                            </div>`
                         : ''
                     }
                   </div>
+                  <div class="flex sm:flex-col items-center sm:items-end justify-between gap-1.5 shrink-0">
+                    ${
+                      showRoleDatePill
+                        ? `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                             <i data-lucide="calendar" class="w-3.5 h-3.5 text-brand-700 dark:text-brand-400"></i>
+                             <span>${escapeHtml(role.dates)}</span>
+                             ${
+                               role.duration
+                                 ? `<span class="text-slate-400 dark:text-slate-500">&middot;</span><span class="text-brand-700 dark:text-brand-300 font-bold">${escapeHtml(role.duration)}</span>`
+                                 : ''
+                             }
+                           </span>`
+                        : ''
+                    }
+                    <button type="button" data-toggle-role="${escapeHtml(role.id)}" class="role-toggle-btn no-print inline-flex items-center gap-1 text-xs font-semibold text-brand-700 dark:text-brand-300 hover:underline">
+                      <span>${isExpanded ? 'Hide details' : 'Show details'}</span>
+                      <i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
                 </div>
-                <div class="flex flex-wrap items-center gap-2 sm:justify-end shrink-0">
-                  <span class="text-xs font-medium text-slate-500 dark:text-slate-400">${escapeHtml(span.dates)}</span>
-                  <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand-700/10 dark:bg-brand-500/20 text-brand-800 dark:text-brand-200 text-xs font-bold">
-                    <i data-lucide="clock" class="w-3.5 h-3.5"></i>
-                    <span>${escapeHtml(span.duration)}</span>
-                  </span>
-                </div>
-              </div>
 
-              <div class="p-5 sm:p-6">
-                ${nestedRolesHtml}
-              </div>
-            </section>`;
-        }
-
-        // Single-role employer card
-        const role = group.roles[0];
-        const isExpanded = state.expandedRoles.has(role.id) || hasActiveFilter;
-        const partialSpanNote =
-          role.employerSpanRoleCount > 1 && role.employerSpanDuration
-            ? `<span class="text-xs font-medium text-slate-500 dark:text-slate-400">(${escapeHtml(role.employerSpanDuration)} continuous at ${escapeHtml(span ? span.shortCompany : role.company)})</span>`
-            : '';
+                ${renderRoleDetailsBlock(role, isExpanded)}
+              </article>`;
+          })
+          .join('');
 
         return `
-          <article id="role-${escapeHtml(role.id)}" class="scroll-mt-24 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm hover:border-brand-300 dark:hover:border-brand-700 transition-colors print-break-avoid">
-            <div class="p-5 sm:p-6">
-              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                <div class="space-y-1">
+          <section class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm hover:border-brand-300 dark:hover:border-brand-700 transition-colors overflow-hidden print-break-avoid">
+            <div class="px-5 sm:px-6 py-4 bg-slate-50/80 dark:bg-slate-800/40 border-b border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-start sm:items-center gap-3">
+                <div class="w-9 h-9 rounded-xl ${escapeHtml(catMeta.dot)}/10 dark:${escapeHtml(catMeta.dot)}/20 flex items-center justify-center shrink-0">
+                  <span class="w-3 h-3 rounded-sm ${escapeHtml(catMeta.dot)}"></span>
+                </div>
+                <div>
                   <div class="flex flex-wrap items-center gap-2">
-                    <h3 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">${escapeHtml(role.title)}</h3>
+                    <h3 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">${escapeHtml(span.company)}</h3>
                     ${
-                      role.current
+                      span.current
                         ? '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300">Current</span>'
                         : ''
                     }
-                  </div>
-                  <div class="text-sm font-semibold text-brand-700 dark:text-brand-300 flex flex-wrap items-center gap-x-1.5">
-                    <span>${escapeHtml(role.company)}</span>
-                    <span class="text-slate-400 font-normal">&middot;</span>
-                    <span class="text-slate-600 dark:text-slate-400 font-medium">${escapeHtml(role.subtitle)}</span>
-                    ${partialSpanNote}
-                  </div>
-                  <div class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400"></i>
-                    <span>${escapeHtml(role.location)}</span>
-                  </div>
-                </div>
-                <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
-                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    <i data-lucide="calendar" class="w-3.5 h-3.5 text-brand-700 dark:text-brand-400"></i>
-                    <span>${escapeHtml(role.dates)}</span>
                     ${
-                      role.duration
-                        ? `<span class="text-slate-400 dark:text-slate-500">&middot;</span><span class="text-brand-700 dark:text-brand-300 font-bold">${escapeHtml(role.duration)}</span>`
+                      isMultiSpan
+                        ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300">${span.roles.length} roles</span>`
                         : ''
                     }
-                  </span>
-                  <button type="button" data-toggle-role="${escapeHtml(role.id)}" class="role-toggle-btn no-print inline-flex items-center gap-1 text-xs font-semibold text-brand-700 dark:text-brand-300 hover:underline">
-                    <span>${isExpanded ? 'Hide details' : 'Show details'}</span>
-                    <i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-3.5 h-3.5"></i>
-                  </button>
+                  </div>
+                  ${
+                    !multiLoc && span.locations[0]
+                      ? `<div class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mt-0.5">
+                           <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400"></i>
+                           <span>${escapeHtml(span.locations[0])}</span>
+                         </div>`
+                      : ''
+                  }
                 </div>
               </div>
-
-              ${renderRoleDetailsBlock(role, isExpanded)}
+              <div class="flex flex-wrap items-center gap-2 sm:justify-end shrink-0">
+                <span class="text-xs font-medium text-slate-500 dark:text-slate-400">${escapeHtml(span.dates)}</span>
+                ${
+                  span.duration
+                    ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand-700/10 dark:bg-brand-500/20 text-brand-800 dark:text-brand-200 text-xs font-bold">
+                         <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                         <span>${escapeHtml(span.duration)}</span>
+                       </span>`
+                    : ''
+                }
+              </div>
             </div>
-          </article>
-        `;
+
+            <div class="p-5 sm:p-6">
+              ${nestedRolesHtml}
+            </div>
+          </section>`;
       })
       .join('');
 
