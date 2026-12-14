@@ -555,26 +555,27 @@
 
     const toPct = (ms) => Math.max(0, Math.min(100, ((ms - minMs) / totalSpan) * 100));
 
-    // Visible roles within the selected window
-    const windowRoles = validRoles
-      .filter((r) => r.endMs > minMs)
+    // Visible continuous employer spans within the selected window
+    const allSpans = Array.isArray(DATA.employerSpans) ? DATA.employerSpans : [];
+    const windowSpans = allSpans
+      .filter((span) => span.endMs > minMs)
       .sort((a, b) => a.startMs - b.startMs);
 
-    // Greedy interval packing into non-overlapping horizontal lanes
+    // Greedy interval packing of employer spans into non-overlapping horizontal lanes
     const lanes = [];
-    windowRoles.forEach((role) => {
-      const clippedStart = Math.max(role.startMs, minMs);
+    windowSpans.forEach((span) => {
+      const clippedStart = Math.max(span.startMs, minMs);
       let placed = false;
       for (let i = 0; i < lanes.length; i++) {
         const last = lanes[i][lanes[i].length - 1];
         if (clippedStart >= last.endMs - 1000 * 60 * 60 * 24 * 5) {
-          lanes[i].push(role);
+          lanes[i].push(span);
           placed = true;
           break;
         }
       }
       if (!placed) {
-        lanes.push([role]);
+        lanes.push([span]);
       }
     });
 
@@ -606,52 +607,116 @@
       )
       .join('');
 
-    // Role track rows
+    // Employer-grouped track rows
     const lanesHtml = lanes
       .map(
         (lane) => `
-      <div class="relative h-9">
+      <div class="relative h-[60px]">
         ${lane
-          .map((role) => {
-            const leftPct = toPct(Math.max(role.startMs, minMs));
-            const rightPct = toPct(role.endMs);
-            const widthPct = Math.max(1.8, rightPct - leftPct);
-            const catKey = getTimelineCategory(role);
-            const meta = TIMELINE_CATEGORY_META[catKey] || TIMELINE_CATEGORY_META['early-career'];
-            const isMatch = filteredIds.has(role.id);
-            const dimCls = hasActiveFilter && !isMatch ? 'opacity-25 saturate-50' : 'shadow-sm';
-            const ringCls = hasActiveFilter && isMatch ? 'ring-2 ring-offset-1 ring-brand-500 dark:ring-offset-slate-900' : '';
-            const showLabel = widthPct >= 7;
-            const showCompany = widthPct >= 22;
+          .map((span) => {
+            const spanStart = Math.max(span.startMs, minMs);
+            const spanEnd = span.endMs;
+            const spanLeftPct = toPct(spanStart);
+            const spanRightPct = toPct(spanEnd);
+            const spanWidthPct = Math.max(2.2, spanRightPct - spanLeftPct);
+            const spanDurationMs = Math.max(1, spanEnd - spanStart);
+
+            const spanVisibleRoles = span.roles
+              .filter((r) => r.endMs > minMs)
+              .slice()
+              .sort((a, b) => a.startMs - b.startMs);
+
+            const anyMatch = spanVisibleRoles.some((r) => filteredIds.has(r.id));
+            const boxDimCls = hasActiveFilter && !anyMatch ? 'opacity-30' : '';
+            const showSpanHeader = spanWidthPct >= 7.5;
+            const showSpanDuration = spanWidthPct >= 13;
+            const newestRoleInSpan = spanVisibleRoles[spanVisibleRoles.length - 1];
+            const spanCatMeta =
+              TIMELINE_CATEGORY_META[getTimelineCategory(newestRoleInSpan)] ||
+              TIMELINE_CATEGORY_META['on-campus'];
+
+            const innerBarsHtml = spanVisibleRoles
+              .map((role) => {
+                const rStart = Math.max(role.startMs, spanStart);
+                const rEnd = Math.min(role.endMs, spanEnd);
+                const relLeft = ((rStart - spanStart) / spanDurationMs) * 100;
+                const relWidth = Math.max(
+                  spanVisibleRoles.length === 1 ? 100 : 4,
+                  ((rEnd - rStart) / spanDurationMs) * 100
+                );
+                const absWidthPct = (spanWidthPct * relWidth) / 100;
+                const catKey = getTimelineCategory(role);
+                const meta = TIMELINE_CATEGORY_META[catKey] || TIMELINE_CATEGORY_META['on-campus'];
+                const isMatch = filteredIds.has(role.id);
+                const dimCls = hasActiveFilter && !isMatch ? 'opacity-25 saturate-50' : 'shadow-xs';
+                const ringCls =
+                  hasActiveFilter && isMatch
+                    ? 'ring-2 ring-offset-1 ring-brand-500 dark:ring-offset-slate-900'
+                    : '';
+                const showLabel = absWidthPct >= 6.5;
+                const subLabel =
+                  span.roles.length > 1
+                    ? `${role.company} (${span.duration} total)`
+                    : role.company;
+
+                return `
+                  <button
+                    type="button"
+                    data-tl-role="${escapeHtml(role.id)}"
+                    data-tl-title="${escapeHtml(role.title)}"
+                    data-tl-sub="${escapeHtml(subLabel)}"
+                    data-tl-dates="${escapeHtml(role.dates)}"
+                    data-tl-duration="${escapeHtml(role.duration)}"
+                    data-tl-dot="${escapeHtml(meta.dot)}"
+                    aria-label="${escapeHtml(`${role.title} at ${role.company}, ${role.dates} (${role.duration})`)}"
+                    style="left:calc(${relLeft.toFixed(2)}% + 1px); width:calc(${relWidth.toFixed(2)}% - 2px);"
+                    class="tl-bar absolute top-0 bottom-0 rounded-md border px-2 flex items-center gap-1.5 overflow-hidden text-left transition-all duration-150 cursor-pointer focus:z-20 hover:z-20 hover:brightness-110 ${meta.bar} ${dimCls} ${ringCls}"
+                  >
+                    ${
+                      role.current
+                        ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-300 shrink-0"></span>'
+                        : ''
+                    }
+                    ${
+                      showLabel
+                        ? `<span class="text-[11px] font-semibold truncate">${escapeHtml(role.title)}</span>`
+                        : ''
+                    }
+                  </button>`;
+              })
+              .join('');
 
             return `
-              <button
-                type="button"
-                data-tl-role="${escapeHtml(role.id)}"
-                data-tl-title="${escapeHtml(role.title)}"
-                data-tl-sub="${escapeHtml(role.company)}"
-                data-tl-dates="${escapeHtml(role.dates)}"
-                data-tl-duration="${escapeHtml(role.duration)}"
-                data-tl-dot="${escapeHtml(meta.dot)}"
-                aria-label="${escapeHtml(`${role.title} at ${role.company}, ${role.dates} (${role.duration})`)}"
-                style="left:${leftPct.toFixed(2)}%; width:${widthPct.toFixed(2)}%;"
-                class="tl-bar absolute top-0.5 bottom-0.5 rounded-lg border px-2 flex items-center gap-1.5 overflow-hidden text-left transition-all duration-150 cursor-pointer focus:z-20 hover:z-20 hover:brightness-110 ${meta.bar} ${dimCls} ${ringCls}"
+              <div
+                style="left:calc(${spanLeftPct.toFixed(2)}% + 1px); width:calc(${spanWidthPct.toFixed(2)}% - 2px);"
+                class="absolute top-0 bottom-0 rounded-xl border border-slate-300/85 dark:border-slate-700/85 bg-white/90 dark:bg-slate-900/85 shadow-xs flex flex-col justify-between p-1 transition-opacity ${boxDimCls}"
               >
-                ${
-                  role.current
-                    ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-300 shrink-0"></span>'
-                    : ''
-                }
-                ${
-                  showLabel
-                    ? `<span class="text-[11px] font-semibold truncate">${escapeHtml(role.title)}${
-                        showCompany
-                          ? `<span class="opacity-80 font-normal"> · ${escapeHtml(role.company)}</span>`
-                          : ''
-                      }</span>`
-                    : ''
-                }
-              </button>`;
+                <button
+                  type="button"
+                  data-tl-span-jump="${escapeHtml(newestRoleInSpan.id)}"
+                  data-tl-title="${escapeHtml(span.company)}"
+                  data-tl-sub="${escapeHtml(`${span.roles.length} ${span.roles.length === 1 ? 'role' : 'roles'}`)}"
+                  data-tl-dates="${escapeHtml(span.dates)}"
+                  data-tl-duration="${escapeHtml(span.duration)}"
+                  data-tl-dot="${escapeHtml(spanCatMeta.dot)}"
+                  aria-label="${escapeHtml(`${span.company}: ${span.dates} (${span.duration})`)}"
+                  class="tl-span-header h-4 px-1 flex items-center justify-between gap-1 text-left overflow-hidden rounded hover:bg-slate-100/80 dark:hover:bg-slate-800/70 transition-colors cursor-pointer"
+                >
+                  ${
+                    showSpanHeader
+                      ? `<span class="text-[10px] font-bold text-slate-700 dark:text-slate-200 truncate">${escapeHtml(span.shortCompany)}</span>`
+                      : '<span class="sr-only">' + escapeHtml(span.shortCompany) + '</span>'
+                  }
+                  ${
+                    showSpanDuration
+                      ? `<span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">${escapeHtml(span.duration)}</span>`
+                      : ''
+                  }
+                </button>
+                <div class="relative h-8">
+                  ${innerBarsHtml}
+                </div>
+              </div>`;
           })
           .join('')}
       </div>`
@@ -872,6 +937,16 @@
       });
     });
 
+    container.querySelectorAll('.tl-span-header').forEach((btn) => {
+      btn.addEventListener('mouseenter', () => showItemReadout(btn, 'Click to view employer →'));
+      btn.addEventListener('focus', () => showItemReadout(btn, 'Press Enter to view employer →'));
+      btn.addEventListener('mouseleave', resetReadout);
+      btn.addEventListener('blur', resetReadout);
+      btn.addEventListener('click', () => {
+        jumpToRole(btn.getAttribute('data-tl-span-jump'));
+      });
+    });
+
     container.querySelectorAll('.tl-milestone').forEach((link) => {
       link.addEventListener('mouseenter', () => showItemReadout(link, 'Click to jump to section →'));
       link.addEventListener('focus', () => showItemReadout(link, 'Press Enter to jump to section →'));
@@ -961,25 +1036,185 @@
       return;
     }
 
-    list.innerHTML = filtered
-      .map((role) => {
+    // Group consecutive filtered roles belonging to the same continuous employer span
+    const displayGroups = [];
+    filtered.forEach((role) => {
+      const lastGroup = displayGroups[displayGroups.length - 1];
+      if (lastGroup && role.employerSpanId && lastGroup.spanId === role.employerSpanId) {
+        lastGroup.roles.push(role);
+      } else {
+        const span =
+          role.employerSpanId && DATA.employerSpanMap
+            ? DATA.employerSpanMap[role.employerSpanId]
+            : null;
+        displayGroups.push({
+          spanId: role.employerSpanId || role.id,
+          span,
+          roles: [role]
+        });
+      }
+    });
+
+    const renderRoleDetailsBlock = (role, isExpanded) => {
+      const projectsHtml = role.projects.length
+        ? `<div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
+             <div class="text-xs font-bold uppercase tracking-wider text-brand-700 dark:text-brand-400">Client &amp; Internal Project Spotlights</div>
+             <div class="grid grid-cols-1 gap-2.5">
+               ${role.projects
+                 .map(
+                   (p) => `
+                 <div class="rounded-xl bg-brand-50/60 dark:bg-slate-800/60 border border-brand-100 dark:border-slate-700/80 p-3.5">
+                   <div class="text-sm font-bold text-slate-900 dark:text-white">${escapeHtml(p.name)}</div>
+                   <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">${escapeHtml(p.details)}</p>
+                 </div>`
+                 )
+                 .join('')}
+             </div>
+           </div>`
+        : '';
+
+      const skillsHtml = role.skills
+        .slice(0, isExpanded ? role.skills.length : 6)
+        .map((skill) => {
+          const isActiveSkill =
+            state.activeSkill && state.activeSkill.toLowerCase() === skill.toLowerCase();
+          const chipCls = isActiveSkill
+            ? 'bg-brand-700 text-white border-brand-700'
+            : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-transparent hover:border-brand-300 dark:hover:border-brand-600';
+          return `<button type="button" data-skill-chip="${escapeHtml(skill)}" class="skill-chip px-2.5 py-1 rounded-md text-xs font-medium border transition-colors ${chipCls}">${escapeHtml(skill)}</button>`;
+        })
+        .join('');
+
+      return `
+        <p class="text-sm text-slate-600 dark:text-slate-300 mt-3 leading-relaxed">${escapeHtml(role.summary)}</p>
+
+        <div class="role-details ${isExpanded ? 'block' : 'hidden'} mt-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+          <ul class="space-y-2 text-sm text-slate-700 dark:text-slate-300 list-disc pl-5 marker:text-brand-700 dark:marker:text-brand-400">
+            ${role.bullets.map((b) => `<li class="leading-relaxed">${escapeHtml(b)}</li>`).join('')}
+          </ul>
+          ${projectsHtml}
+        </div>
+
+        <div class="flex flex-wrap gap-1.5 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/70">
+          ${skillsHtml}
+        </div>`;
+    };
+
+    list.innerHTML = displayGroups
+      .map((group) => {
+        const span = group.span;
+
+        // Multi-role continuous employer container (LinkedIn-style promotion grouping)
+        if (group.roles.length > 1 && span) {
+          const multiLoc = span.locations.length > 1;
+          const catMeta =
+            TIMELINE_CATEGORY_META[getTimelineCategory(group.roles[0])] ||
+            TIMELINE_CATEGORY_META['on-campus'];
+
+          const nestedRolesHtml = group.roles
+            .map((role, idx) => {
+              const isExpanded = state.expandedRoles.has(role.id) || hasActiveFilter;
+              const isLast = idx === group.roles.length - 1;
+              return `
+                <article id="role-${escapeHtml(role.id)}" class="scroll-mt-24 relative pl-6 sm:pl-7 ${
+                  isLast ? '' : 'pb-6 mb-6 border-b border-slate-100 dark:border-slate-800/80'
+                } print-break-avoid">
+                  <!-- Vertical progression rail -->
+                  ${
+                    isLast
+                      ? ''
+                      : '<span class="absolute left-[7px] top-4 bottom-[-28px] w-0.5 bg-slate-200 dark:bg-slate-700/80" aria-hidden="true"></span>'
+                  }
+                  <span class="absolute left-[2px] top-1.5 w-3 h-3 rounded-full ${escapeHtml(catMeta.dot)} ring-4 ring-white dark:ring-slate-900" aria-hidden="true"></span>
+
+                  <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
+                    <div class="space-y-1">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <h4 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">${escapeHtml(role.title)}</h4>
+                        ${
+                          role.current
+                            ? '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300">Current</span>'
+                            : ''
+                        }
+                      </div>
+                      <div class="text-sm font-medium text-slate-600 dark:text-slate-400">
+                        ${escapeHtml(role.subtitle)}
+                      </div>
+                      ${
+                        multiLoc
+                          ? `<div class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                               <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400"></i>
+                               <span>${escapeHtml(role.location)}</span>
+                             </div>`
+                          : ''
+                      }
+                    </div>
+                    <div class="flex sm:flex-col items-center sm:items-end justify-between gap-1.5 shrink-0">
+                      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        <i data-lucide="calendar" class="w-3.5 h-3.5 text-brand-700 dark:text-brand-400"></i>
+                        <span>${escapeHtml(role.dates)}</span>
+                        ${
+                          role.duration
+                            ? `<span class="text-slate-400 dark:text-slate-500">&middot;</span><span class="text-brand-700 dark:text-brand-300 font-bold">${escapeHtml(role.duration)}</span>`
+                            : ''
+                        }
+                      </span>
+                      <button type="button" data-toggle-role="${escapeHtml(role.id)}" class="role-toggle-btn no-print inline-flex items-center gap-1 text-xs font-semibold text-brand-700 dark:text-brand-300 hover:underline">
+                        <span>${isExpanded ? 'Hide details' : 'Show details'}</span>
+                        <i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-3.5 h-3.5"></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  ${renderRoleDetailsBlock(role, isExpanded)}
+                </article>`;
+            })
+            .join('');
+
+          return `
+            <section class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm hover:border-brand-300 dark:hover:border-brand-700 transition-colors overflow-hidden print-break-avoid">
+              <div class="px-5 sm:px-6 py-4 bg-slate-50/80 dark:bg-slate-800/40 border-b border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-start sm:items-center gap-3">
+                  <div class="w-9 h-9 rounded-xl ${escapeHtml(catMeta.dot)}/10 dark:${escapeHtml(catMeta.dot)}/20 flex items-center justify-center shrink-0">
+                    <span class="w-3 h-3 rounded-sm ${escapeHtml(catMeta.dot)}"></span>
+                  </div>
+                  <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <h3 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">${escapeHtml(span.company)}</h3>
+                      <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300">${group.roles.length} roles</span>
+                    </div>
+                    ${
+                      !multiLoc && span.locations[0]
+                        ? `<div class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mt-0.5">
+                             <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400"></i>
+                             <span>${escapeHtml(span.locations[0])}</span>
+                           </div>`
+                        : ''
+                    }
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 sm:justify-end shrink-0">
+                  <span class="text-xs font-medium text-slate-500 dark:text-slate-400">${escapeHtml(span.dates)}</span>
+                  <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand-700/10 dark:bg-brand-500/20 text-brand-800 dark:text-brand-200 text-xs font-bold">
+                    <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                    <span>${escapeHtml(span.duration)}</span>
+                  </span>
+                </div>
+              </div>
+
+              <div class="p-5 sm:p-6">
+                ${nestedRolesHtml}
+              </div>
+            </section>`;
+        }
+
+        // Single-role employer card
+        const role = group.roles[0];
         const isExpanded = state.expandedRoles.has(role.id) || hasActiveFilter;
-        const projectsHtml = role.projects.length
-          ? `<div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
-               <div class="text-xs font-bold uppercase tracking-wider text-brand-700 dark:text-brand-400">Client &amp; Internal Project Spotlights</div>
-               <div class="grid grid-cols-1 gap-2.5">
-                 ${role.projects
-                   .map(
-                     (p) => `
-                   <div class="rounded-xl bg-brand-50/60 dark:bg-slate-800/60 border border-brand-100 dark:border-slate-700/80 p-3.5">
-                     <div class="text-sm font-bold text-slate-900 dark:text-white">${escapeHtml(p.name)}</div>
-                     <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">${escapeHtml(p.details)}</p>
-                   </div>`
-                   )
-                   .join('')}
-               </div>
-             </div>`
-          : '';
+        const partialSpanNote =
+          role.employerSpanRoleCount > 1 && role.employerSpanDuration
+            ? `<span class="text-xs font-medium text-slate-500 dark:text-slate-400">(${escapeHtml(role.employerSpanDuration)} continuous at ${escapeHtml(span ? span.shortCompany : role.company)})</span>`
+            : '';
 
         return `
           <article id="role-${escapeHtml(role.id)}" class="scroll-mt-24 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm hover:border-brand-300 dark:hover:border-brand-700 transition-colors print-break-avoid">
@@ -994,9 +1229,11 @@
                         : ''
                     }
                   </div>
-                  <div class="text-sm font-semibold text-brand-700 dark:text-brand-300">
-                    ${escapeHtml(role.company)} <span class="text-slate-400 font-normal mx-1">&middot;</span>
+                  <div class="text-sm font-semibold text-brand-700 dark:text-brand-300 flex flex-wrap items-center gap-x-1.5">
+                    <span>${escapeHtml(role.company)}</span>
+                    <span class="text-slate-400 font-normal">&middot;</span>
                     <span class="text-slate-600 dark:text-slate-400 font-medium">${escapeHtml(role.subtitle)}</span>
+                    ${partialSpanNote}
                   </div>
                   <div class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                     <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400"></i>
@@ -1007,6 +1244,11 @@
                   <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300">
                     <i data-lucide="calendar" class="w-3.5 h-3.5 text-brand-700 dark:text-brand-400"></i>
                     <span>${escapeHtml(role.dates)}</span>
+                    ${
+                      role.duration
+                        ? `<span class="text-slate-400 dark:text-slate-500">&middot;</span><span class="text-brand-700 dark:text-brand-300 font-bold">${escapeHtml(role.duration)}</span>`
+                        : ''
+                    }
                   </span>
                   <button type="button" data-toggle-role="${escapeHtml(role.id)}" class="role-toggle-btn no-print inline-flex items-center gap-1 text-xs font-semibold text-brand-700 dark:text-brand-300 hover:underline">
                     <span>${isExpanded ? 'Hide details' : 'Show details'}</span>
@@ -1015,29 +1257,7 @@
                 </div>
               </div>
 
-              <p class="text-sm text-slate-600 dark:text-slate-300 mt-3 leading-relaxed">${escapeHtml(role.summary)}</p>
-
-              <div class="role-details ${isExpanded ? 'block' : 'hidden'} mt-4 pt-4 border-t border-slate-100 dark:border-slate-800">
-                <ul class="space-y-2 text-sm text-slate-700 dark:text-slate-300 list-disc pl-5 marker:text-brand-700 dark:marker:text-brand-400">
-                  ${role.bullets.map((b) => `<li class="leading-relaxed">${escapeHtml(b)}</li>`).join('')}
-                </ul>
-                ${projectsHtml}
-              </div>
-
-              <div class="flex flex-wrap gap-1.5 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/70">
-                ${role.skills
-                  .slice(0, isExpanded ? role.skills.length : 6)
-                  .map((skill) => {
-                    const isActiveSkill =
-                      state.activeSkill &&
-                      state.activeSkill.toLowerCase() === skill.toLowerCase();
-                    const chipCls = isActiveSkill
-                      ? 'bg-brand-700 text-white border-brand-700'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-transparent hover:border-brand-300 dark:hover:border-brand-600';
-                    return `<button type="button" data-skill-chip="${escapeHtml(skill)}" class="skill-chip px-2.5 py-1 rounded-md text-xs font-medium border transition-colors ${chipCls}">${escapeHtml(skill)}</button>`;
-                  })
-                  .join('')}
-              </div>
+              ${renderRoleDetailsBlock(role, isExpanded)}
             </div>
           </article>
         `;

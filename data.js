@@ -112,6 +112,78 @@
     return range;
   }
 
+  function shortenCompanyName(name) {
+    if (!name) return '';
+    return String(name)
+      .replace(/\s*\([^)]*\)\s*/g, ' ')
+      .replace(/,\s*LLC\.?$/i, '')
+      .replace(/\s+Inc\.?$/i, '')
+      .replace(/\s+N\.A\.?$/i, '')
+      .replace(/\s+University$/i, '')
+      .trim();
+  }
+
+  function buildEmployerSpans(roles) {
+    const MAX_GAP_MS = 180 * 24 * 60 * 60 * 1000; // Covers notice breaks & academic summer break; splits multi-year boomerang returns
+    const chronological = roles
+      .filter((r) => r.startMs != null && r.endMs != null)
+      .slice()
+      .sort((a, b) => a.startMs - b.startMs);
+
+    const spans = [];
+    const lastSpanByCompany = new Map();
+
+    chronological.forEach((role) => {
+      const companyKey = String(role.company || '').trim().toLowerCase();
+      const prev = lastSpanByCompany.get(companyKey);
+      if (prev && role.startMs - prev.endMs <= MAX_GAP_MS) {
+        prev.roles.push(role);
+        if (role.endMs > prev.endMs) {
+          prev.endMs = role.endMs;
+          prev.endDate = role.endDate;
+        }
+        if (role.current) prev.current = true;
+      } else {
+        const span = {
+          id: `span-${spans.length + 1}`,
+          company: role.company,
+          shortCompany: shortenCompanyName(role.company),
+          startDate: role.startDate,
+          endDate: role.endDate,
+          startMs: role.startMs,
+          endMs: role.endMs,
+          current: Boolean(role.current),
+          roles: [role]
+        };
+        spans.push(span);
+        lastSpanByCompany.set(companyKey, span);
+      }
+    });
+
+    const spanMap = {};
+    spans.forEach((span) => {
+      span.dates = formatIsoRange(span.startDate, span.current ? null : span.endDate);
+      span.duration = formatDuration(span.startMs, span.endMs);
+      span.roleIds = span.roles.map((r) => r.id);
+      const uniqueLocs = [];
+      span.roles.forEach((r) => {
+        if (r.location && !uniqueLocs.includes(r.location)) {
+          uniqueLocs.push(r.location);
+        }
+      });
+      span.locations = uniqueLocs;
+      span.roles.forEach((r) => {
+        r.employerSpanId = span.id;
+        r.employerSpanDuration = span.duration;
+        r.employerSpanDates = span.dates;
+        r.employerSpanRoleCount = span.roles.length;
+      });
+      spanMap[span.id] = span;
+    });
+
+    return { employerSpans: spans, employerSpanMap: spanMap };
+  }
+
   function mergeUniqueSkills(primarySkills, extraSkills) {
     const seen = new Set();
     const result = [];
@@ -185,6 +257,8 @@
       roleMap.set(normalized.id, normalized);
       return normalized;
     });
+
+    const { employerSpans, employerSpanMap } = buildEmployerSpans(roles);
 
     // 2. Normalize unified projects section and link back to roles via roleIds
     const rawProjects = Array.isArray(data.projects)
@@ -358,6 +432,8 @@
         ? data.defaultExpandedRoleIds
         : [],
       roles,
+      employerSpans,
+      employerSpanMap,
       projects,
       featuredProjects,
       skillGroups,
