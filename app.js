@@ -112,7 +112,7 @@
           if (badge.href) {
             const cls = badge.highlight
               ? 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-brand-700 hover:bg-brand-800 text-white shadow-sm transition-colors'
-              : 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-brand-400 transition-colors';
+              : 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-brand-400 hover:text-brand-700 dark:hover:text-brand-300 transition-colors';
             return `<a href="${escapeHtml(badge.href)}" class="${cls}">${iconHtml}${escapeHtml(badge.label)}</a>`;
           }
           return `
@@ -142,8 +142,11 @@
           }
           const tag = kpi.href ? 'a' : 'div';
           const hrefAttr = kpi.href ? ` href="${escapeHtml(kpi.href)}"` : '';
+          const hoverCls = kpi.href
+            ? ' hover:border-brand-300 dark:hover:border-brand-700 transition-colors'
+            : '';
           return `
-            <${tag}${hrefAttr} class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-sm">
+            <${tag}${hrefAttr} class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-sm${hoverCls}">
               <div class="text-2xl sm:text-3xl font-extrabold text-brand-700 dark:text-brand-300">${escapeHtml(kpi.value)}</div>
               <div class="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400 mt-1">${escapeHtml(kpi.label)}</div>
             </${tag}>`;

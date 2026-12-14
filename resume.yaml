@@ -47,6 +47,7 @@ profile:
       highlight: true
     - label: B.S.B.A. IT Mgmt · Minor in Economics
       icon: graduation-cap
+      href: "#education"
     - label: New Jersey
       icon: map-pin
 
@@ -62,6 +63,7 @@ profile:
       highlight: true
     - value: 3.78 GPA
       label: B.S.B.A. · Minor in Economics
+      href: "#education"
 
 
 # ------------------------------------------------------------------------------
