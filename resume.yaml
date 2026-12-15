@@ -50,6 +50,7 @@ profile:
       href: "#education"
     - label: NY/NJ Metro Area
       icon: map-pin
+      href: "#availability"
 
   kpis:
     - value: 7+ Yrs
