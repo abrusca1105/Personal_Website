@@ -27,7 +27,7 @@
 profile:
   name: Anthony Brusca
   siteDomain: anthonybrusca.com
-  siteUrl: https://www.anthonybrusca.com
+  siteUrl: https://anthonybrusca.com
   pageTitle: Anthony Brusca — Financial Data Analyst & PMO Consultant
   headline: Financial Data Analyst · PMO & Enterprise Systems Consultant
   tagline: Turning complex financial, operational, and project data into clear executive decisions.
@@ -72,6 +72,7 @@ profile:
 certifications:
   - category: Professional Certification
     name: Certified Associate in Project Management (CAPM®)
+    shortName: CAPM®
     issuer: Project Management Institute (PMI)
     status: Active Credential
     issuedDate: "2024-10-16"

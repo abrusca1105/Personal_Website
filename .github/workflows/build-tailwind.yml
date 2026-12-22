@@ -1,0 +1,48 @@
+name: Build Tailwind CSS
+
+on:
+  push:
+    paths:
+      - 'index.html'
+      - 'app.js'
+      - 'src/input.css'
+      - 'tailwind.config.js'
+      - 'package.json'
+      - '.github/workflows/build-tailwind.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build minified Tailwind CSS
+        run: npm run build:css
+
+      - name: Print Lucide CDN SRI hash for verification
+        run: |
+          HASH=$(curl -sSfL https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js | openssl dgst -sha384 -binary | openssl base64 -A)
+          echo "LUCIDE_SRI=sha384-${HASH}"
+
+      - name: Commit updated tailwind.css if changed
+        run: |
+          if [ -n "$(git status --porcelain tailwind.css)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add tailwind.css
+            git commit -m "chore: rebuild compiled tailwind.css"
+            git push
+          fi

@@ -1,18 +1,25 @@
 /* ==========================================================================
    Anthony Brusca — Digital Resume Stylesheet (anthonybrusca.com)
-   Executive Navy (#004484) theme paired with Tailwind CSS utility classes
+   Executive Navy (#004484) theme paired with compiled Tailwind CSS utilities
    ========================================================================== */
 
-body {
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+html {
+  scroll-behavior: smooth;
 }
 
-.timeline-line {
-  position: absolute;
-  left: 19px;
-  top: 24px;
-  bottom: 24px;
-  width: 2px;
+body {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Offset anchor-linked sections so the 64px sticky header never clips headings */
+main section[id] {
+  scroll-margin-top: 5rem;
+}
+
+/* Hide duplicate native WebKit search clear button since a custom clear button is provided */
+#experience-search::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 /* Subtle ring pulse when jumping to a role from the timeline or project cards */
@@ -32,12 +39,14 @@ body {
   animation: roleTargetFlash 1.2s ease-out;
 }
 
-/* Availability & Local Commute SVG Map */
+/* Theme Color Scheme & Availability Local Commute SVG Map */
 :root {
+  color-scheme: light;
   --map-vignette-color: #ffffff;
 }
 
 .dark {
+  color-scheme: dark;
   --map-vignette-color: #020617;
 }
 
@@ -71,7 +80,8 @@ body {
 }
 
 .commute-map-svg .commute-county:hover,
-.commute-map-svg .commute-county:focus-visible {
+.commute-map-svg .commute-county:focus-visible,
+.commute-map-svg .commute-county.is-selected {
   fill: #004484;
   stroke: #002a54;
   outline: none;
@@ -83,7 +93,8 @@ body {
 }
 
 .dark .commute-map-svg .commute-county:hover,
-.dark .commute-map-svg .commute-county:focus-visible {
+.dark .commute-map-svg .commute-county:focus-visible,
+.dark .commute-map-svg .commute-county.is-selected {
   fill: #4990db;
   stroke: #e2e8f0;
 }
@@ -152,8 +163,31 @@ input:focus-visible {
   outline-color: #4990db;
 }
 
+/* Respect user motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .role-flash {
+    animation: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
+
 /* Clean Print / Save-as-PDF Styles */
 @media print {
+  :root,
+  .dark {
+    color-scheme: light;
+    --map-vignette-color: #ffffff;
+  }
+
   header,
   .no-print,
   #toast-container {

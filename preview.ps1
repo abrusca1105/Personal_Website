@@ -13,6 +13,7 @@ param(
 $Root = $PSScriptRoot
 if (-not $Root) { $Root = (Get-Location).Path }
 $RootFull = [System.IO.Path]::GetFullPath($Root)
+$RootPrefix = $RootFull.TrimEnd('\', '/') + [System.IO.Path]::DirectorySeparatorChar
 
 $MimeTypes = @{
   '.html' = 'text/html; charset=utf-8'
@@ -59,7 +60,7 @@ try {
     $Response = $Context.Response
     $Response.Headers.Add('Cache-Control', 'no-cache, no-store, must-revalidate')
 
-    if ($Candidate.StartsWith($RootFull, [System.StringComparison]::OrdinalIgnoreCase) -and (Test-Path -LiteralPath $Candidate -PathType Leaf)) {
+    if ($Candidate.StartsWith($RootPrefix, [System.StringComparison]::OrdinalIgnoreCase) -and (Test-Path -LiteralPath $Candidate -PathType Leaf)) {
       $Ext = [System.IO.Path]::GetExtension($Candidate).ToLowerInvariant()
       $Response.ContentType = if ($MimeTypes.ContainsKey($Ext)) { $MimeTypes[$Ext] } else { 'application/octet-stream' }
       $Bytes = [System.IO.File]::ReadAllBytes($Candidate)
