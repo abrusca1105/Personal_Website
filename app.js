@@ -14,10 +14,11 @@
     activeSkill: null,
     timelineRange: 'postgrad',
     expandedRoles: new Set(),
+    filterCollapsedRoles: new Set(),
     darkMode: false
   };
 
-  /* ---- HTML Escaping Helper ---- */
+  /* ---- HTML Escaping, URL Validation & UI Helpers ---- */
   function escapeHtml(value) {
     return String(value == null ? '' : value)
       .replace(/&/g, '&amp;')
@@ -27,25 +28,101 @@
       .replace(/'/g, '&#39;');
   }
 
+  function safeUrl(value, fallback) {
+    const fb = fallback === undefined ? '#' : fallback;
+    if (value == null) return fb;
+    const raw = String(value).trim();
+    if (!raw) return fb;
+    if (raw.startsWith('#') || raw.startsWith('/') || raw.startsWith('./') || raw.startsWith('../')) {
+      return raw;
+    }
+    const schemeMatch = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(raw);
+    if (!schemeMatch) {
+      // Relative file path (e.g., headshot.jpg, Anthony_Brusca_Resume.pdf)
+      return raw;
+    }
+    const scheme = schemeMatch[1].toLowerCase();
+    if (scheme === 'https' || scheme === 'http' || scheme === 'mailto' || scheme === 'tel') {
+      return raw;
+    }
+    return fb;
+  }
+
+  function renderIcons() {
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      try {
+        window.lucide.createIcons();
+      } catch (e) {
+        // Ignore icon rendering failures
+      }
+    }
+  }
+
+  function getScrollBehavior() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return 'auto';
+    }
+    return 'smooth';
+  }
+
+  function hasActiveExperienceFilter() {
+    return (
+      state.category !== 'all' ||
+      state.searchQuery.trim() !== '' ||
+      state.activeSkill !== null
+    );
+  }
+
   /* ---- Theme Management ---- */
-  function initTheme() {
+  function getSavedTheme() {
     try {
       const saved = localStorage.getItem('ab_resume_theme');
-      if (saved === 'dark') {
-        state.darkMode = true;
-      }
+      if (saved === 'dark' || saved === 'light') return saved;
     } catch (e) {
       // Ignore storage errors in sandboxed contexts
     }
-    applyTheme();
+    return null;
   }
 
-  function applyTheme() {
+  function initTheme() {
+    const saved = getSavedTheme();
+    if (saved) {
+      state.darkMode = saved === 'dark';
+    } else if (window.matchMedia) {
+      state.darkMode = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    }
+    applyTheme(false);
+
+    if (window.matchMedia) {
+      const mq = window.matchMedia('(prefers-color-scheme: dark)');
+      const handleSystemChange = (e) => {
+        if (!getSavedTheme()) {
+          state.darkMode = e.matches;
+          applyTheme(false);
+        }
+      };
+      if (typeof mq.addEventListener === 'function') {
+        mq.addEventListener('change', handleSystemChange);
+      }
+    }
+  }
+
+  function applyTheme(persist) {
     document.documentElement.classList.toggle('dark', state.darkMode);
-    try {
-      localStorage.setItem('ab_resume_theme', state.darkMode ? 'dark' : 'light');
-    } catch (e) {
-      // Ignore storage errors
+    const toggleBtn = document.getElementById('theme-toggle');
+    if (toggleBtn) {
+      toggleBtn.setAttribute('aria-pressed', String(state.darkMode));
+      toggleBtn.setAttribute(
+        'aria-label',
+        state.darkMode ? 'Switch to light mode' : 'Switch to dark mode'
+      );
+    }
+    if (persist) {
+      try {
+        localStorage.setItem('ab_resume_theme', state.darkMode ? 'dark' : 'light');
+      } catch (e) {
+        // Ignore storage errors
+      }
     }
   }
 
@@ -94,10 +171,10 @@
     if (heroHeadline) heroHeadline.textContent = profile.headline;
     if (heroTagline) heroTagline.textContent = profile.tagline;
     if (heroLinkedin && profile.linkedinUrl) {
-      heroLinkedin.href = profile.linkedinUrl;
+      heroLinkedin.href = safeUrl(profile.linkedinUrl);
     }
     if (heroHeadshot && profile.headshot) {
-      heroHeadshot.src = profile.headshot;
+      heroHeadshot.src = safeUrl(profile.headshot, 'headshot.jpg');
       heroHeadshot.alt = `${profile.name} headshot`;
     }
 
@@ -106,7 +183,7 @@
       badgesContainer.innerHTML = profile.heroBadges
         .map((badge) => {
           const iconHtml = badge.icon
-            ? `<i data-lucide="${escapeHtml(badge.icon)}" class="w-3.5 h-3.5${
+            ? `<i data-lucide="${escapeHtml(badge.icon)}" aria-hidden="true" class="w-3.5 h-3.5${
                 badge.highlight ? '' : ' text-brand-700 dark:text-brand-400'
               }"></i>`
             : '';
@@ -114,7 +191,7 @@
             const cls = badge.highlight
               ? 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-brand-700 hover:bg-brand-800 text-white shadow-sm transition-colors'
               : 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-brand-400 hover:text-brand-700 dark:hover:text-brand-300 transition-colors';
-            return `<a href="${escapeHtml(badge.href)}" class="${cls}">${iconHtml}${escapeHtml(badge.label)}</a>`;
+            return `<a href="${escapeHtml(safeUrl(badge.href))}" class="${cls}">${iconHtml}${escapeHtml(badge.label)}</a>`;
           }
           return `
             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
@@ -131,18 +208,18 @@
         .map((kpi) => {
           if (kpi.highlight) {
             const tag = kpi.href ? 'a' : 'div';
-            const hrefAttr = kpi.href ? ` href="${escapeHtml(kpi.href)}"` : '';
+            const hrefAttr = kpi.href ? ` href="${escapeHtml(safeUrl(kpi.href))}"` : '';
             return `
               <${tag}${hrefAttr} class="rounded-2xl bg-brand-700 dark:bg-brand-800 border border-brand-600 p-4 sm:p-5 shadow-sm hover:bg-brand-800 dark:hover:bg-brand-700 transition-colors">
                 <div class="flex items-center justify-between">
                   <div class="text-2xl sm:text-3xl font-extrabold text-white">${escapeHtml(kpi.value)}</div>
-                  ${kpi.icon ? `<i data-lucide="${escapeHtml(kpi.icon)}" class="w-5 h-5 text-brand-200"></i>` : ''}
+                  ${kpi.icon ? `<i data-lucide="${escapeHtml(kpi.icon)}" aria-hidden="true" class="w-5 h-5 text-brand-200"></i>` : ''}
                 </div>
                 <div class="text-xs sm:text-sm font-medium text-brand-100 mt-1">${escapeHtml(kpi.label)}</div>
               </${tag}>`;
           }
           const tag = kpi.href ? 'a' : 'div';
-          const hrefAttr = kpi.href ? ` href="${escapeHtml(kpi.href)}"` : '';
+          const hrefAttr = kpi.href ? ` href="${escapeHtml(safeUrl(kpi.href))}"` : '';
           const hoverCls = kpi.href
             ? ' hover:border-brand-300 dark:hover:border-brand-700 transition-colors'
             : '';
@@ -167,7 +244,7 @@
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div class="flex items-start gap-4 sm:gap-5">
             <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 shadow-inner">
-              <i data-lucide="badge-check" class="w-8 h-8 text-white"></i>
+              <i data-lucide="badge-check" aria-hidden="true" class="w-8 h-8 text-white"></i>
             </div>
             <div class="space-y-1.5">
               <div class="flex flex-wrap items-center gap-2">
@@ -241,7 +318,7 @@
       <div class="rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 flex flex-col justify-between print-break-avoid">
         <div>
           <div class="w-10 h-10 rounded-xl bg-brand-700/10 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 flex items-center justify-center mb-4">
-            <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+            <i data-lucide="graduation-cap" aria-hidden="true" class="w-5 h-5"></i>
           </div>
           <div class="space-y-5">
             ${DATA.education
@@ -282,7 +359,7 @@
     const honorsCardHtml = `
       <div class="rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 print-break-avoid">
         <div class="w-10 h-10 rounded-xl bg-brand-700/10 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 flex items-center justify-center mb-4">
-          <i data-lucide="trophy" class="w-5 h-5"></i>
+          <i data-lucide="trophy" aria-hidden="true" class="w-5 h-5"></i>
         </div>
         <div class="text-xs font-semibold uppercase tracking-wide text-brand-700 dark:text-brand-400">Honors &amp; Recognition</div>
         <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-1">Awards &amp; Distinctions</h3>
@@ -306,7 +383,7 @@
     const volunteerCardHtml = `
       <div class="rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 print-break-avoid">
         <div class="w-10 h-10 rounded-xl bg-brand-700/10 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 flex items-center justify-center mb-4">
-          <i data-lucide="heart-handshake" class="w-5 h-5"></i>
+          <i data-lucide="heart-handshake" aria-hidden="true" class="w-5 h-5"></i>
         </div>
         <div class="text-xs font-semibold uppercase tracking-wide text-brand-700 dark:text-brand-400">Community Service</div>
         <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-1">Volunteer Experience</h3>
@@ -362,7 +439,7 @@
 
         return `
           <div class="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full border text-sm transition-colors ${cls}">
-            ${badge.icon ? `<i data-lucide="${escapeHtml(badge.icon)}" class="w-4 h-4 shrink-0 ${iconCls}"></i>` : ''}
+            ${badge.icon ? `<i data-lucide="${escapeHtml(badge.icon)}" aria-hidden="true" class="w-4 h-4 shrink-0 ${iconCls}"></i>` : ''}
             <span class="font-bold">${escapeHtml(badge.label)}</span>
             ${
               badge.detail
@@ -397,9 +474,17 @@
             <span>Outside Local Commute (Remote / Relocation)</span>
           </span>
         </div>
-        <p id="commute-map-status" class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 no-print">
-          <i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5 text-brand-700 dark:text-brand-400 shrink-0"></i>
-          <span>${escapeHtml(av.mapCaption || 'Hover any shaded county on the map to inspect.')}</span>
+        <p id="commute-map-status" aria-live="polite" class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 no-print">
+          <span id="commute-map-status-default" class="inline-flex items-center gap-1.5">
+            <i data-lucide="mouse-pointer-click" aria-hidden="true" class="w-3.5 h-3.5 text-brand-700 dark:text-brand-400 shrink-0"></i>
+            <span>${escapeHtml(av.mapCaption || 'Hover or tap any shaded county on the map to inspect.')}</span>
+          </span>
+          <span id="commute-map-status-active" class="hidden inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-sm bg-brand-700 shrink-0"></span>
+            <span id="commute-map-status-county" class="font-semibold text-slate-800 dark:text-slate-100"></span>
+            <span class="text-slate-400">&middot;</span>
+            <span>Within current local commute area</span>
+          </span>
         </p>
       </div>
     `;
@@ -411,49 +496,131 @@
     if (!wrapper || !tooltip) return;
 
     const counties = wrapper.querySelectorAll('.commute-county');
-    const defaultCaption =
-      (DATA && DATA.availability && DATA.availability.mapCaption) ||
-      'Hover any shaded county on the map to inspect.';
+    let selectedPath = null;
 
     const setStatus = (countyName) => {
-      const statusEl = document.getElementById('commute-map-status');
-      if (!statusEl) return;
+      const defaultEl = document.getElementById('commute-map-status-default');
+      const activeEl = document.getElementById('commute-map-status-active');
+      const countyEl = document.getElementById('commute-map-status-county');
+      if (!defaultEl || !activeEl || !countyEl) return;
+
       if (countyName) {
-        statusEl.innerHTML = `<span class="w-2.5 h-2.5 rounded-sm bg-brand-700 shrink-0"></span><span class="font-semibold text-slate-800 dark:text-slate-100">${escapeHtml(countyName)}</span><span class="text-slate-400">&middot;</span><span>Within current local commute area</span>`;
+        countyEl.textContent = countyName;
+        defaultEl.classList.add('hidden');
+        activeEl.classList.remove('hidden');
       } else {
-        statusEl.innerHTML = `<i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5 text-brand-700 dark:text-brand-400 shrink-0"></i><span>${escapeHtml(defaultCaption)}</span>`;
-        lucide.createIcons();
+        countyEl.textContent = '';
+        activeEl.classList.add('hidden');
+        defaultEl.classList.remove('hidden');
       }
     };
 
-    const positionTooltip = (e) => {
+    const positionTooltipAt = (clientX, clientY) => {
       const rect = wrapper.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top - 10;
-      tooltip.style.left = `${x}px`;
-      tooltip.style.top = `${y}px`;
+      const tipWidth = tooltip.offsetWidth || 120;
+      const tipHeight = tooltip.offsetHeight || 28;
+      const halfW = tipWidth / 2;
+      const rawX = clientX - rect.left;
+      const rawY = clientY - rect.top - 10;
+      const clampedX = Math.max(halfW + 8, Math.min(rect.width - halfW - 8, rawX));
+      const clampedY = Math.max(tipHeight + 8, Math.min(rect.height - 8, rawY));
+      tooltip.style.left = `${clampedX}px`;
+      tooltip.style.top = `${clampedY}px`;
+    };
+
+    const positionTooltipForElement = (el) => {
+      const box = el.getBoundingClientRect();
+      positionTooltipAt(box.left + box.width / 2, box.top + box.height / 2);
+    };
+
+    const showForPath = (path, pointerEvent) => {
+      const name = path.getAttribute('data-county');
+      if (!name) return;
+      tooltip.textContent = name;
+      tooltip.classList.remove('hidden');
+      if (pointerEvent) {
+        positionTooltipAt(pointerEvent.clientX, pointerEvent.clientY);
+      } else {
+        positionTooltipForElement(path);
+      }
+      setStatus(name);
+    };
+
+    const clearSelection = () => {
+      if (selectedPath) {
+        selectedPath.classList.remove('is-selected');
+        selectedPath.setAttribute('aria-pressed', 'false');
+        selectedPath = null;
+      }
+      tooltip.classList.add('hidden');
+      setStatus(null);
     };
 
     counties.forEach((path) => {
+      const name = path.getAttribute('data-county') || '';
       path.setAttribute('tabindex', '0');
+      path.setAttribute('role', 'button');
+      path.setAttribute('aria-pressed', 'false');
+      if (name) {
+        path.setAttribute('aria-label', `${name} — within current local commute area`);
+      }
+
       path.addEventListener('mouseenter', (e) => {
-        const name = path.getAttribute('data-county');
-        if (!name) return;
-        tooltip.textContent = name;
-        tooltip.classList.remove('hidden');
-        positionTooltip(e);
-        setStatus(name);
+        showForPath(path, e);
       });
-      path.addEventListener('mousemove', positionTooltip);
+      path.addEventListener('mousemove', (e) => {
+        if (!tooltip.classList.contains('hidden')) {
+          positionTooltipAt(e.clientX, e.clientY);
+        }
+      });
       path.addEventListener('mouseleave', () => {
-        tooltip.classList.add('hidden');
-        setStatus(null);
+        if (selectedPath) {
+          showForPath(selectedPath, null);
+        } else {
+          tooltip.classList.add('hidden');
+          setStatus(null);
+        }
       });
       path.addEventListener('focus', () => {
-        const name = path.getAttribute('data-county');
-        if (name) setStatus(name);
+        showForPath(path, null);
       });
-      path.addEventListener('blur', () => setStatus(null));
+      path.addEventListener('blur', () => {
+        if (selectedPath) {
+          showForPath(selectedPath, null);
+        } else {
+          tooltip.classList.add('hidden');
+          setStatus(null);
+        }
+      });
+      path.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (selectedPath === path) {
+          clearSelection();
+          return;
+        }
+        if (selectedPath) {
+          selectedPath.classList.remove('is-selected');
+          selectedPath.setAttribute('aria-pressed', 'false');
+        }
+        selectedPath = path;
+        path.classList.add('is-selected');
+        path.setAttribute('aria-pressed', 'true');
+        showForPath(path, null);
+      });
+      path.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          path.click();
+        } else if (e.key === 'Escape') {
+          clearSelection();
+        }
+      });
+    });
+
+    document.addEventListener('click', (e) => {
+      if (selectedPath && !wrapper.contains(e.target)) {
+        clearSelection();
+      }
     });
   }
 
@@ -462,19 +629,20 @@
     if (!card) return;
 
     const { contact, profile } = DATA;
-    const pdfFilename = profile.resumePdf.filename;
+    const pdfFilename = safeUrl(profile.resumePdf.filename, 'Anthony_Brusca_Resume_2026-12-07.pdf');
     const pdfButtonLabel = profile.resumePdf.contactButtonLabel;
 
     const itemsHtml = contact.items
       .map((item) => {
+        const href = safeUrl(item.href);
         const externalAttrs = item.external ? ' target="_blank" rel="noopener noreferrer"' : '';
         const actionHtml = item.copyable
           ? `<button type="button" data-copy="${escapeHtml(item.value)}" class="copy-btn no-print p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white shrink-0 transition-colors" aria-label="Copy ${escapeHtml(item.value)}">
-               <i data-lucide="copy" class="w-4 h-4"></i>
+               <i data-lucide="copy" aria-hidden="true" class="w-4 h-4"></i>
              </button>`
           : item.external
-            ? `<a href="${escapeHtml(item.href)}" target="_blank" rel="noopener noreferrer" class="no-print p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white shrink-0 transition-colors" aria-label="Open ${escapeHtml(item.label)}">
-                 <i data-lucide="external-link" class="w-4 h-4"></i>
+            ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="no-print p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white shrink-0 transition-colors" aria-label="Open ${escapeHtml(item.label)}">
+                 <i data-lucide="external-link" aria-hidden="true" class="w-4 h-4"></i>
                </a>`
             : '';
 
@@ -482,7 +650,7 @@
           <div class="rounded-2xl bg-white/10 border border-white/15 p-4 flex items-start justify-between gap-2">
             <div class="min-w-0">
               <div class="text-xs font-semibold text-brand-200 uppercase tracking-wide">${escapeHtml(item.label)}</div>
-              <a href="${escapeHtml(item.href)}"${externalAttrs} class="text-sm font-semibold text-white hover:underline break-all block mt-0.5">
+              <a href="${escapeHtml(href)}"${externalAttrs} class="text-sm font-semibold text-white hover:underline break-all block mt-0.5">
                 ${escapeHtml(item.value)}
               </a>
             </div>
@@ -507,8 +675,8 @@
           </div>
 
           <div class="pt-1 no-print">
-            <a href="${escapeHtml(pdfFilename)}" download="${escapeHtml(pdfFilename)}" class="download-resume-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-brand-800 hover:bg-brand-50 text-sm font-bold shadow-sm transition-colors">
-              <i data-lucide="file-down" class="w-4 h-4"></i>
+            <a href="${escapeHtml(pdfFilename)}" download="${escapeHtml(profile.resumePdf.filename)}" class="download-resume-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-brand-800 hover:bg-brand-50 text-sm font-bold shadow-sm transition-colors">
+              <i data-lucide="file-down" aria-hidden="true" class="w-4 h-4"></i>
               <span>${escapeHtml(pdfButtonLabel)}</span>
             </a>
           </div>
@@ -517,8 +685,12 @@
         <div class="lg:col-span-5 flex flex-col items-center lg:items-end">
           <div class="rounded-2xl bg-white/10 border border-white/20 p-3 max-w-[220px] backdrop-blur-sm">
             <img
-              src="${escapeHtml(profile.headshot)}"
+              src="${escapeHtml(safeUrl(profile.headshot, 'headshot.jpg'))}"
               alt="${escapeHtml(profile.name)}"
+              width="200"
+              height="200"
+              loading="lazy"
+              decoding="async"
               class="w-full h-auto rounded-xl object-cover aspect-[4/5]"
             />
             <div class="text-center mt-3">
@@ -538,7 +710,7 @@
       copyright.innerHTML = `&copy; ${escapeHtml(profile.copyrightYear)} ${escapeHtml(profile.name)}. All rights reserved.`;
     }
     if (siteLink && profile.siteUrl) {
-      siteLink.href = profile.siteUrl;
+      siteLink.href = safeUrl(profile.siteUrl);
       siteLink.textContent = profile.siteUrl.replace(/^https?:\/\//, '');
     }
   }
@@ -546,8 +718,9 @@
   function syncResumePdfLinks() {
     const pdfFilename = DATA.resumePdfFilename;
     if (!pdfFilename) return;
+    const href = safeUrl(pdfFilename);
     document.querySelectorAll('.download-resume-btn').forEach((link) => {
-      link.setAttribute('href', pdfFilename);
+      link.setAttribute('href', href);
       link.setAttribute('download', pdfFilename);
     });
   }
@@ -588,16 +761,18 @@
       state.category = 'all';
       state.activeSkill = null;
       state.searchQuery = '';
+      state.filterCollapsedRoles.clear();
       const searchInput = document.getElementById('experience-search');
       const clearBtn = document.getElementById('clear-search-btn');
       if (searchInput) searchInput.value = '';
       if (clearBtn) clearBtn.classList.add('hidden');
     }
     state.expandedRoles.add(roleId);
+    state.filterCollapsedRoles.delete(roleId);
     renderAll();
     const target = document.getElementById(`role-${roleId}`);
     if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      target.scrollIntoView({ behavior: getScrollBehavior(), block: 'start' });
       target.classList.remove('role-flash');
       void target.offsetWidth;
       target.classList.add('role-flash');
@@ -609,22 +784,26 @@
     consulting: {
       label: 'Consulting',
       bar: 'bg-brand-700 hover:bg-brand-800 text-white border-brand-800/40',
-      dot: 'bg-brand-700'
+      dot: 'bg-brand-700',
+      badgeBg: 'bg-brand-700/10 dark:bg-brand-700/20'
     },
     'solar-om': {
       label: 'Solar O&M',
       bar: 'bg-teal-600 hover:bg-teal-700 text-white border-teal-700/40',
-      dot: 'bg-teal-600'
+      dot: 'bg-teal-600',
+      badgeBg: 'bg-teal-600/10 dark:bg-teal-600/20'
     },
     'early-career': {
       label: 'Early Career',
       bar: 'bg-indigo-600 hover:bg-indigo-700 text-white border-indigo-700/40',
-      dot: 'bg-indigo-600'
+      dot: 'bg-indigo-600',
+      badgeBg: 'bg-indigo-600/10 dark:bg-indigo-600/20'
     },
     'on-campus': {
       label: 'On-Campus',
       bar: 'bg-slate-500 hover:bg-slate-600 dark:bg-slate-600 dark:hover:bg-slate-500 text-white border-slate-600/30',
-      dot: 'bg-slate-500'
+      dot: 'bg-slate-500',
+      badgeBg: 'bg-slate-500/10 dark:bg-slate-500/20'
     }
   };
 
@@ -647,13 +826,10 @@
     }
 
     const filteredIds = new Set(getFilteredRoles().map((r) => r.id));
-    const hasActiveFilter =
-      state.category !== 'all' ||
-      state.searchQuery.trim() !== '' ||
-      state.activeSkill !== null;
+    const hasActiveFilter = hasActiveExperienceFilter();
 
     const postGradCutoffMs = Date.UTC(2019, 8, 1); // Sep 1, 2019 (first post-undergrad role)
-    const collegeCutoffMs = Date.UTC(2015, 8, 1); // Sep 1, 2015 (start of Seton Hall B.S.B.A.)
+    const collegeCutoffMs = Date.UTC(2015, 7, 1); // Aug 1, 2015 (start of Seton Hall B.S.B.A.)
     const matchingRoles = validRoles.filter((r) => filteredIds.has(r.id));
     const hasMatchingPostGrad = matchingRoles.some((r) => r.endMs >= postGradCutoffMs);
     const hasMatchingPreCollege = matchingRoles.some((r) => r.endMs < collegeCutoffMs);
@@ -812,7 +988,7 @@
                 const catKey = getTimelineCategory(role);
                 const meta = TIMELINE_CATEGORY_META[catKey] || TIMELINE_CATEGORY_META['on-campus'];
                 const isMatch = filteredIds.has(role.id);
-                const dimCls = hasActiveFilter && !isMatch ? 'opacity-25 saturate-50' : 'shadow-xs';
+                const dimCls = hasActiveFilter && !isMatch ? 'opacity-25 saturate-50' : 'shadow-sm';
                 const ringCls =
                   hasActiveFilter && isMatch
                     ? 'ring-2 ring-offset-1 ring-brand-500 dark:ring-offset-slate-900'
@@ -861,7 +1037,7 @@
             return `
               <div
                 style="left:calc(${spanLeftPct.toFixed(2)}% + 1px); width:calc(${spanWidthPct.toFixed(2)}% - 2px);"
-                class="absolute top-0 bottom-0 rounded-xl border border-slate-300/85 dark:border-slate-700/85 bg-white/90 dark:bg-slate-900/85 shadow-xs flex flex-col justify-between ${boxPadCls} transition-opacity ${boxDimCls}"
+                class="absolute top-0 bottom-0 rounded-xl border border-slate-300/85 dark:border-slate-700/85 bg-white/90 dark:bg-slate-900/85 shadow-sm flex flex-col justify-between ${boxPadCls} transition-opacity ${boxDimCls}"
               >
                 <button
                   type="button"
@@ -918,7 +1094,7 @@
             style="left:calc(${leftPct.toFixed(2)}% + 1px); width:calc(${widthPct.toFixed(2)}% - 2px);"
             class="tl-milestone absolute top-0.5 bottom-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300/80 dark:border-emerald-700/70 px-2 flex items-center gap-1.5 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors overflow-hidden"
           >
-            <i data-lucide="graduation-cap" class="w-3 h-3 shrink-0"></i>
+            <i data-lucide="graduation-cap" aria-hidden="true" class="w-3 h-3 shrink-0"></i>
             <span class="text-[11px] font-semibold truncate">${escapeHtml(edu.shortLabel || edu.institution)}</span>
           </a>`;
       })
@@ -943,6 +1119,7 @@
         const issuedDisplay = cert.issued
           ? `Issued ${cert.issued}${cert.validity ? ` · Valid ${cert.validity}` : ''}`
           : cert.validity || '';
+        const markerLabel = cert.shortName || cert.name;
         return `
           <a
             href="#certifications"
@@ -956,11 +1133,11 @@
             style="left:${leftPct.toFixed(2)}%;"
             class="tl-milestone group absolute top-1/2 -translate-y-1/2 w-0 h-0 z-20 focus:outline-none"
           >
-            <span class="absolute top-1/2 left-0 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rotate-45 bg-amber-500 group-hover:bg-amber-600 ring-2 ring-white dark:ring-slate-950 shadow-sm transition-transform group-hover:scale-125"></span>
+            <span class="absolute top-1/2 left-0 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rotate-45 bg-amber-500 group-hover:bg-amber-600 ring-2 ring-white dark:ring-slate-950 group-focus-visible:ring-brand-700 dark:group-focus-visible:ring-brand-400 shadow-sm transition-transform group-hover:scale-125 group-focus-visible:scale-125"></span>
             <span class="absolute top-1/2 -translate-y-1/2 ${
               labelOnLeft ? 'right-3' : 'left-3'
-            } inline-flex items-center gap-1 text-[11px] font-bold text-amber-800 dark:text-amber-300 group-hover:underline whitespace-nowrap">
-              <span>CAPM&reg;</span>${
+            } inline-flex items-center gap-1 text-[11px] font-bold text-amber-800 dark:text-amber-300 group-hover:underline group-focus-visible:underline group-focus-visible:ring-2 group-focus-visible:ring-brand-700 dark:group-focus-visible:ring-brand-400 rounded px-1 whitespace-nowrap">
+              <span>${escapeHtml(markerLabel)}</span>${
                 shortDate
                   ? `<span class="font-medium text-amber-700/80 dark:text-amber-400/80">&middot; ${escapeHtml(shortDate)}</span>`
                   : ''
@@ -983,7 +1160,7 @@
           ? 'bg-slate-200/80 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold'
           : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200';
         return `
-          <button type="button" data-tl-legend="${key}" class="tl-legend-btn inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] transition-colors ${cls}">
+          <button type="button" data-tl-legend="${key}" aria-pressed="${active ? 'true' : 'false'}" class="tl-legend-btn inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] transition-colors ${cls}">
             <span class="w-2.5 h-2.5 rounded-sm ${meta.dot}"></span>
             <span>${meta.label}</span>
           </button>`;
@@ -1004,18 +1181,12 @@
         <span>Certification</span>
       </a>`;
 
-    const defaultReadoutHtml = `
-      <span class="inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
-        <i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5 text-brand-700 dark:text-brand-400 shrink-0"></i>
-        <span>Hover any bar for exact dates &amp; tenure &middot; Click to jump directly to that role</span>
-      </span>`;
-
     container.innerHTML = `
       <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
-              <i data-lucide="gantt-chart" class="w-3.5 h-3.5 text-brand-700 dark:text-brand-400"></i>
+              <i data-lucide="gantt-chart" aria-hidden="true" class="w-3.5 h-3.5 text-brand-700 dark:text-brand-400"></i>
               Career Timeline
             </span>
             <span class="text-slate-300 dark:text-slate-700 hidden sm:inline">|</span>
@@ -1026,21 +1197,21 @@
           </div>
 
           <div class="inline-flex flex-wrap items-center self-start sm:self-auto rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 text-xs font-semibold no-print" role="group" aria-label="Timeline era">
-            <button type="button" data-tl-range="postgrad" title="2019–Present" class="tl-range-btn px-2.5 py-1 rounded-md transition-colors ${
+            <button type="button" data-tl-range="postgrad" aria-pressed="${effectiveRange === 'postgrad' ? 'true' : 'false'}" title="2019–Present" class="tl-range-btn px-2.5 py-1 rounded-md transition-colors ${
               effectiveRange === 'postgrad'
                 ? 'bg-white dark:bg-slate-900 text-brand-700 dark:text-brand-300 shadow-sm'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }">
               Post Undergrad
             </button>
-            <button type="button" data-tl-range="college" title="2015–Present" class="tl-range-btn px-2.5 py-1 rounded-md transition-colors ${
+            <button type="button" data-tl-range="college" aria-pressed="${effectiveRange === 'college' ? 'true' : 'false'}" title="2015–Present" class="tl-range-btn px-2.5 py-1 rounded-md transition-colors ${
               effectiveRange === 'college'
                 ? 'bg-white dark:bg-slate-900 text-brand-700 dark:text-brand-300 shadow-sm'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }">
               College and Beyond
             </button>
-            <button type="button" data-tl-range="full" title="${fullStartYear}–Present" class="tl-range-btn px-2.5 py-1 rounded-md transition-colors ${
+            <button type="button" data-tl-range="full" aria-pressed="${effectiveRange === 'full' ? 'true' : 'false'}" title="${fullStartYear}–Present" class="tl-range-btn px-2.5 py-1 rounded-md transition-colors ${
               effectiveRange === 'full'
                 ? 'bg-white dark:bg-slate-900 text-brand-700 dark:text-brand-300 shadow-sm'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -1076,23 +1247,28 @@
           </div>
         </div>
 
-        <div id="timeline-readout" class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-xs min-h-[24px] flex flex-wrap items-center justify-between gap-2 no-print">
-          ${defaultReadoutHtml}
+        <div id="timeline-readout" class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-xs min-h-[24px] no-print">
+          <div id="timeline-readout-default" class="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+            <i data-lucide="mouse-pointer-click" aria-hidden="true" class="w-3.5 h-3.5 text-brand-700 dark:text-brand-400 shrink-0"></i>
+            <span>Hover any bar for exact dates &amp; tenure &middot; Click to jump directly to that role</span>
+          </div>
+          <div id="timeline-readout-active" class="hidden flex flex-wrap items-center justify-between gap-2"></div>
         </div>
       </div>
     `;
 
-    const readout = document.getElementById('timeline-readout');
+    const readoutDefault = document.getElementById('timeline-readout-default');
+    const readoutActive = document.getElementById('timeline-readout-active');
 
     const showItemReadout = (el, actionLabel) => {
-      if (!readout) return;
+      if (!readoutDefault || !readoutActive) return;
       const title = el.getAttribute('data-tl-title') || '';
       const sub = el.getAttribute('data-tl-sub') || '';
       const dates = el.getAttribute('data-tl-dates') || '';
       const duration = el.getAttribute('data-tl-duration') || '';
       const dot = el.getAttribute('data-tl-dot') || 'bg-brand-700';
 
-      readout.innerHTML = `
+      readoutActive.innerHTML = `
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-700 dark:text-slate-200">
           <span class="w-2.5 h-2.5 rounded-sm ${escapeHtml(dot)} shrink-0"></span>
           <span class="font-bold text-slate-900 dark:text-white">${escapeHtml(title)}</span>
@@ -1102,12 +1278,14 @@
         </div>
         <span class="text-[11px] font-semibold text-brand-700 dark:text-brand-300">${escapeHtml(actionLabel)}</span>
       `;
+      readoutDefault.classList.add('hidden');
+      readoutActive.classList.remove('hidden');
     };
 
     const resetReadout = () => {
-      if (!readout) return;
-      readout.innerHTML = defaultReadoutHtml;
-      lucide.createIcons();
+      if (!readoutDefault || !readoutActive) return;
+      readoutActive.classList.add('hidden');
+      readoutDefault.classList.remove('hidden');
     };
 
     container.querySelectorAll('.tl-bar').forEach((btn) => {
@@ -1149,6 +1327,7 @@
         } else if (nextRange === 'college' && state.category === 'early-career') {
           state.category = 'all';
         }
+        state.filterCollapsedRoles.clear();
         renderAll();
       });
     });
@@ -1157,6 +1336,7 @@
       btn.addEventListener('click', () => {
         const cat = btn.getAttribute('data-tl-legend');
         state.category = state.category === cat ? 'all' : cat;
+        state.filterCollapsedRoles.clear();
         renderAll();
       });
     });
@@ -1165,6 +1345,7 @@
   /* ---- Interactive Renderers ---- */
   function renderCategoryFilters() {
     const container = document.getElementById('category-filters');
+    if (!container) return;
     container.innerHTML = DATA.categories
       .map((cat) => {
         const count =
@@ -1175,13 +1356,14 @@
         const cls = active
           ? 'bg-brand-700 text-white border-brand-700 shadow-sm'
           : 'bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-brand-400 hover:text-brand-700 dark:hover:text-brand-300';
-        return `<button type="button" data-category="${escapeHtml(cat.id)}" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors ${cls}">${escapeHtml(cat.label)} <span class="opacity-75 ml-0.5">(${count})</span></button>`;
+        return `<button type="button" data-category="${escapeHtml(cat.id)}" aria-pressed="${active ? 'true' : 'false'}" class="cat-btn px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors ${cls}">${escapeHtml(cat.label)} <span class="opacity-75 ml-0.5">(${count})</span></button>`;
       })
       .join('');
 
     container.querySelectorAll('.cat-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.category = btn.getAttribute('data-category');
+        state.filterCollapsedRoles.clear();
         renderAll();
       });
     });
@@ -1189,27 +1371,27 @@
 
   function renderExperience() {
     const list = document.getElementById('experience-list');
+    if (!list) return;
     const filtered = getFilteredRoles();
 
     const filterBar = document.getElementById('active-filter-bar');
     const filterText = document.getElementById('active-filter-text');
-    const hasActiveFilter =
-      state.category !== 'all' ||
-      state.searchQuery.trim() !== '' ||
-      state.activeSkill !== null;
+    const hasActiveFilter = hasActiveExperienceFilter();
 
-    if (hasActiveFilter) {
-      const parts = [];
-      if (state.category !== 'all') {
-        const catObj = DATA.categories.find((c) => c.id === state.category);
-        parts.push(`Focus: ${catObj ? catObj.label : state.category}`);
+    if (filterBar && filterText) {
+      if (hasActiveFilter) {
+        const parts = [];
+        if (state.category !== 'all') {
+          const catObj = DATA.categories.find((c) => c.id === state.category);
+          parts.push(`Focus: ${catObj ? catObj.label : state.category}`);
+        }
+        if (state.activeSkill) parts.push(`Skill: ${state.activeSkill}`);
+        if (state.searchQuery.trim()) parts.push(`Search: "${state.searchQuery.trim()}"`);
+        filterText.textContent = `Showing ${filtered.length} of ${DATA.roles.length} roles · ${parts.join(' · ')}`;
+        filterBar.classList.remove('hidden');
+      } else {
+        filterBar.classList.add('hidden');
       }
-      if (state.activeSkill) parts.push(`Skill: ${state.activeSkill}`);
-      if (state.searchQuery.trim()) parts.push(`Search: "${state.searchQuery.trim()}"`);
-      filterText.textContent = `Showing ${filtered.length} of ${DATA.roles.length} roles · ${parts.join(' · ')}`;
-      filterBar.classList.remove('hidden');
-    } else {
-      filterBar.classList.add('hidden');
     }
 
     if (filtered.length === 0) {
@@ -1241,6 +1423,7 @@
     });
 
     const renderRoleDetailsBlock = (role, isExpanded) => {
+      const detailsId = `role-details-${escapeHtml(role.id)}`;
       const projectsHtml = role.projects.length
         ? `<div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
              <div class="text-xs font-bold uppercase tracking-wider text-brand-700 dark:text-brand-400">Client &amp; Internal Project Spotlights</div>
@@ -1261,19 +1444,20 @@
       const skillsHtml = role.skills
         .slice(0, isExpanded ? role.skills.length : 6)
         .map((skill) => {
-          const isActiveSkill =
-            state.activeSkill && state.activeSkill.toLowerCase() === skill.toLowerCase();
+          const isActiveSkill = Boolean(
+            state.activeSkill && state.activeSkill.toLowerCase() === skill.toLowerCase()
+          );
           const chipCls = isActiveSkill
             ? 'bg-brand-700 text-white border-brand-700'
             : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-transparent hover:border-brand-300 dark:hover:border-brand-600';
-          return `<button type="button" data-skill-chip="${escapeHtml(skill)}" class="skill-chip px-2.5 py-1 rounded-md text-xs font-medium border transition-colors ${chipCls}">${escapeHtml(skill)}</button>`;
+          return `<button type="button" data-skill-chip="${escapeHtml(skill)}" aria-pressed="${isActiveSkill ? 'true' : 'false'}" class="skill-chip px-2.5 py-1 rounded-md text-xs font-medium border transition-colors ${chipCls}">${escapeHtml(skill)}</button>`;
         })
         .join('');
 
       return `
         <p class="text-sm text-slate-600 dark:text-slate-300 mt-3 leading-relaxed">${escapeHtml(role.summary)}</p>
 
-        <div class="role-details ${isExpanded ? 'block' : 'hidden'} mt-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+        <div id="${detailsId}" class="role-details ${isExpanded ? 'block' : 'hidden'} mt-4 pt-4 border-t border-slate-100 dark:border-slate-800">
           <ul class="space-y-2 text-sm text-slate-700 dark:text-slate-300 list-disc pl-5 marker:text-brand-700 dark:marker:text-brand-400">
             ${role.bullets.map((b) => `<li class="leading-relaxed">${escapeHtml(b)}</li>`).join('')}
           </ul>
@@ -1308,7 +1492,9 @@
 
         const nestedRolesHtml = group.roles
           .map((role, idx) => {
-            const isExpanded = state.expandedRoles.has(role.id) || hasActiveFilter;
+            const isExpanded = hasActiveFilter
+              ? !state.filterCollapsedRoles.has(role.id)
+              : state.expandedRoles.has(role.id);
             const isLast = idx === group.roles.length - 1;
             const showRoleDatePill = isMultiSpan;
             const railPaddingCls = isMultiVisible ? 'pl-6 sm:pl-7' : '';
@@ -1346,7 +1532,7 @@
                     ${
                       multiLoc && role.location
                         ? `<div class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                             <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400"></i>
+                             <i data-lucide="map-pin" aria-hidden="true" class="w-3.5 h-3.5 text-slate-400"></i>
                              <span>${escapeHtml(role.location)}</span>
                            </div>`
                         : ''
@@ -1356,7 +1542,7 @@
                     ${
                       showRoleDatePill
                         ? `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300">
-                             <i data-lucide="calendar" class="w-3.5 h-3.5 text-brand-700 dark:text-brand-400"></i>
+                             <i data-lucide="calendar" aria-hidden="true" class="w-3.5 h-3.5 text-brand-700 dark:text-brand-400"></i>
                              <span>${escapeHtml(role.dates)}</span>
                              ${
                                role.duration
@@ -1366,9 +1552,9 @@
                            </span>`
                         : ''
                     }
-                    <button type="button" data-toggle-role="${escapeHtml(role.id)}" class="role-toggle-btn no-print inline-flex items-center gap-1 text-xs font-semibold text-brand-700 dark:text-brand-300 hover:underline">
+                    <button type="button" data-toggle-role="${escapeHtml(role.id)}" aria-expanded="${isExpanded ? 'true' : 'false'}" aria-controls="role-details-${escapeHtml(role.id)}" class="role-toggle-btn no-print inline-flex items-center gap-1 text-xs font-semibold text-brand-700 dark:text-brand-300 hover:underline">
                       <span>${isExpanded ? 'Hide details' : 'Show details'}</span>
-                      <i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-3.5 h-3.5"></i>
+                      <i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" aria-hidden="true" class="w-3.5 h-3.5"></i>
                     </button>
                   </div>
                 </div>
@@ -1382,7 +1568,7 @@
           <section class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm hover:border-brand-300 dark:hover:border-brand-700 transition-colors overflow-hidden print-break-avoid">
             <div class="px-5 sm:px-6 py-4 bg-slate-50/80 dark:bg-slate-800/40 border-b border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div class="flex items-start sm:items-center gap-3">
-                <div class="w-9 h-9 rounded-xl ${escapeHtml(catMeta.dot)}/10 dark:${escapeHtml(catMeta.dot)}/20 flex items-center justify-center shrink-0">
+                <div class="w-9 h-9 rounded-xl ${escapeHtml(catMeta.badgeBg)} flex items-center justify-center shrink-0">
                   <span class="w-3 h-3 rounded-sm ${escapeHtml(catMeta.dot)}"></span>
                 </div>
                 <div>
@@ -1402,7 +1588,7 @@
                   ${
                     !multiLoc && span.locations[0]
                       ? `<div class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mt-0.5">
-                           <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400"></i>
+                           <i data-lucide="map-pin" aria-hidden="true" class="w-3.5 h-3.5 text-slate-400"></i>
                            <span>${escapeHtml(span.locations[0])}</span>
                          </div>`
                       : ''
@@ -1414,7 +1600,7 @@
                 ${
                   span.duration
                     ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand-700/10 dark:bg-brand-500/20 text-brand-800 dark:text-brand-200 text-xs font-bold">
-                         <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                         <i data-lucide="clock" aria-hidden="true" class="w-3.5 h-3.5"></i>
                          <span>${escapeHtml(span.duration)}</span>
                        </span>`
                     : ''
@@ -1432,20 +1618,30 @@
     list.querySelectorAll('.role-toggle-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const id = btn.getAttribute('data-toggle-role');
-        if (state.expandedRoles.has(id)) {
+        if (hasActiveExperienceFilter()) {
+          if (state.filterCollapsedRoles.has(id)) {
+            state.filterCollapsedRoles.delete(id);
+          } else {
+            state.filterCollapsedRoles.add(id);
+          }
+        } else if (state.expandedRoles.has(id)) {
           state.expandedRoles.delete(id);
         } else {
           state.expandedRoles.add(id);
         }
         renderExperience();
-        lucide.createIcons();
+        renderIcons();
       });
     });
 
     list.querySelectorAll('.skill-chip').forEach((btn) => {
       btn.addEventListener('click', () => {
         const skill = btn.getAttribute('data-skill-chip');
-        state.activeSkill = state.activeSkill === skill ? null : skill;
+        state.activeSkill =
+          state.activeSkill && state.activeSkill.toLowerCase() === skill.toLowerCase()
+            ? null
+            : skill;
+        state.filterCollapsedRoles.clear();
         renderAll();
       });
     });
@@ -1453,6 +1649,7 @@
 
   function renderProjects() {
     const grid = document.getElementById('projects-grid');
+    if (!grid) return;
     grid.innerHTML = DATA.featuredProjects
       .map(
         (proj) => `
@@ -1470,7 +1667,7 @@
                      .map(
                        (lr) =>
                          `<button type="button" data-jump-role="${escapeHtml(lr.id)}" class="jump-role-btn inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-brand-50 dark:bg-brand-950/60 border border-brand-200/80 dark:border-brand-800 text-[11px] font-semibold text-brand-700 dark:text-brand-300 hover:bg-brand-100 dark:hover:bg-brand-900/60 transition-colors">
-                            <i data-lucide="briefcase" class="w-3 h-3"></i>
+                            <i data-lucide="briefcase" aria-hidden="true" class="w-3 h-3"></i>
                             <span>${escapeHtml(lr.title)}</span>
                           </button>`
                      )
@@ -1484,13 +1681,14 @@
           ${proj.skills
             .map((skill) => {
               const count = DATA.skillRoleCounts[skill.toLowerCase()] || 0;
-              const isActive =
-                state.activeSkill && state.activeSkill.toLowerCase() === skill.toLowerCase();
+              const isActive = Boolean(
+                state.activeSkill && state.activeSkill.toLowerCase() === skill.toLowerCase()
+              );
               if (count > 0) {
                 const cls = isActive
                   ? 'bg-brand-700 text-white border-brand-700'
                   : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-brand-500 hover:text-brand-700 dark:hover:text-brand-300';
-                return `<button type="button" data-project-skill="${escapeHtml(skill)}" title="Filter ${count} matching ${count === 1 ? 'role' : 'roles'}" class="project-skill-btn px-2.5 py-1 rounded-md border text-xs font-medium transition-colors ${cls}">${escapeHtml(skill)}</button>`;
+                return `<button type="button" data-project-skill="${escapeHtml(skill)}" aria-pressed="${isActive ? 'true' : 'false'}" title="Filter ${count} matching ${count === 1 ? 'role' : 'roles'}" class="project-skill-btn px-2.5 py-1 rounded-md border text-xs font-medium transition-colors ${cls}">${escapeHtml(skill)}</button>`;
               }
               return `<span class="px-2.5 py-1 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300">${escapeHtml(skill)}</span>`;
             })
@@ -1515,9 +1713,13 @@
             ? null
             : skill;
         state.category = 'all';
+        state.filterCollapsedRoles.clear();
         renderAll();
         if (state.activeSkill) {
-          document.getElementById('experience').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          const expSection = document.getElementById('experience');
+          if (expSection) {
+            expSection.scrollIntoView({ behavior: getScrollBehavior(), block: 'start' });
+          }
         }
       });
     });
@@ -1525,13 +1727,14 @@
 
   function renderSkills() {
     const grid = document.getElementById('skills-grid');
+    if (!grid) return;
     grid.innerHTML = DATA.skillGroups
       .map(
         (group) => `
       <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm print-break-avoid">
         <div class="flex items-center gap-2.5 mb-4">
           <div class="w-9 h-9 rounded-lg bg-brand-700/10 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 flex items-center justify-center">
-            <i data-lucide="${escapeHtml(group.icon)}" class="w-4 h-4"></i>
+            <i data-lucide="${escapeHtml(group.icon)}" aria-hidden="true" class="w-4 h-4"></i>
           </div>
           <h3 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">${escapeHtml(group.name)}</h3>
         </div>
@@ -1539,13 +1742,14 @@
           ${group.skills
             .map((skill) => {
               const count = DATA.skillRoleCounts[skill.toLowerCase()] || 0;
-              const active =
-                state.activeSkill && state.activeSkill.toLowerCase() === skill.toLowerCase();
+              const active = Boolean(
+                state.activeSkill && state.activeSkill.toLowerCase() === skill.toLowerCase()
+              );
               if (count > 0) {
                 const cls = active
                   ? 'bg-brand-700 text-white border-brand-700 shadow-sm'
                   : 'bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-brand-500 hover:text-brand-700 dark:hover:text-brand-300';
-                return `<button type="button" data-matrix-skill="${escapeHtml(skill)}" title="Used in ${count} ${count === 1 ? 'role' : 'roles'} — click to filter" class="matrix-skill-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${cls}">${escapeHtml(skill)} <span class="opacity-65 text-[11px]">(${count})</span></button>`;
+                return `<button type="button" data-matrix-skill="${escapeHtml(skill)}" aria-pressed="${active ? 'true' : 'false'}" title="Used in ${count} ${count === 1 ? 'role' : 'roles'} — click to filter" class="matrix-skill-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${cls}">${escapeHtml(skill)} <span class="opacity-65 text-[11px]">(${count})</span></button>`;
               }
               return `<span title="Listed in skills profile" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-dashed border-slate-200 dark:border-slate-700/80 bg-slate-50/60 dark:bg-slate-800/40 text-slate-500 dark:text-slate-400">${escapeHtml(skill)}</span>`;
             })
@@ -1564,9 +1768,13 @@
             ? null
             : skill;
         state.category = 'all';
+        state.filterCollapsedRoles.clear();
         renderAll();
         if (state.activeSkill) {
-          document.getElementById('experience').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          const expSection = document.getElementById('experience');
+          if (expSection) {
+            expSection.scrollIntoView({ behavior: getScrollBehavior(), block: 'start' });
+          }
         }
       });
     });
@@ -1575,6 +1783,7 @@
   /* ---- Utilities: Toast, Clipboard & PDF Download ---- */
   function showToast(message) {
     const container = document.getElementById('toast-container');
+    if (!container) return;
     const toast = document.createElement('div');
     toast.className =
       'px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs sm:text-sm font-semibold shadow-lg transition-opacity duration-300';
@@ -1608,8 +1817,8 @@
     document.body.appendChild(ta);
     ta.select();
     try {
-      document.execCommand('copy');
-      showToast(`Copied: ${text}`);
+      const ok = document.execCommand('copy');
+      showToast(ok ? `Copied: ${text}` : 'Unable to copy automatically');
     } catch (e) {
       showToast('Unable to copy automatically');
     }
@@ -1650,40 +1859,93 @@
     renderExperience();
     renderProjects();
     renderSkills();
-    lucide.createIcons();
+    renderIcons();
+  }
+
+  /* ---- Print Preparation (Light Theme + Full Details + Clean Restore) ---- */
+  let printSnapshot = null;
+
+  function prepareForPrint() {
+    if (printSnapshot) return;
+    printSnapshot = {
+      wasDark: document.documentElement.classList.contains('dark'),
+      expandedRoles: new Set(state.expandedRoles),
+      filterCollapsedRoles: new Set(state.filterCollapsedRoles)
+    };
+    if (printSnapshot.wasDark) {
+      document.documentElement.classList.remove('dark');
+    }
+    if (DATA && Array.isArray(DATA.roles)) {
+      DATA.roles.forEach((r) => state.expandedRoles.add(r.id));
+      state.filterCollapsedRoles.clear();
+      renderExperience();
+      renderIcons();
+    }
+  }
+
+  function restoreAfterPrint() {
+    if (!printSnapshot) return;
+    const snap = printSnapshot;
+    printSnapshot = null;
+    if (snap.wasDark) {
+      document.documentElement.classList.add('dark');
+    }
+    state.expandedRoles = snap.expandedRoles;
+    state.filterCollapsedRoles = snap.filterCollapsedRoles;
+    if (DATA) {
+      renderExperience();
+      renderIcons();
+    }
   }
 
   /* ---- Event Wiring ---- */
   function wireStaticControls() {
-    document.getElementById('theme-toggle').addEventListener('click', () => {
-      state.darkMode = !state.darkMode;
-      applyTheme();
-    });
+    const themeToggle = document.getElementById('theme-toggle');
+    if (themeToggle) {
+      themeToggle.addEventListener('click', () => {
+        state.darkMode = !state.darkMode;
+        applyTheme(true);
+      });
+    }
 
     const mobileBtn = document.getElementById('mobile-menu-btn');
     const mobileMenu = document.getElementById('mobile-menu');
-    mobileBtn.addEventListener('click', () => {
-      const isOpen = !mobileMenu.classList.contains('hidden');
-      mobileMenu.classList.toggle('hidden', isOpen);
-      mobileBtn.setAttribute('aria-expanded', String(!isOpen));
-    });
-    document.querySelectorAll('.mobile-nav-link').forEach((link) => {
-      link.addEventListener('click', () => {
-        mobileMenu.classList.add('hidden');
-        mobileBtn.setAttribute('aria-expanded', 'false');
+    const setMobileMenuOpen = (open) => {
+      if (!mobileBtn || !mobileMenu) return;
+      mobileMenu.classList.toggle('hidden', !open);
+      mobileBtn.setAttribute('aria-expanded', String(open));
+      mobileBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    };
+
+    if (mobileBtn && mobileMenu) {
+      mobileBtn.addEventListener('click', () => {
+        const isCurrentlyOpen = !mobileMenu.classList.contains('hidden');
+        setMobileMenuOpen(!isCurrentlyOpen);
       });
-    });
+      document.querySelectorAll('.mobile-nav-link').forEach((link) => {
+        link.addEventListener('click', () => setMobileMenuOpen(false));
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !mobileMenu.classList.contains('hidden')) {
+          setMobileMenuOpen(false);
+          mobileBtn.focus();
+        }
+      });
+    }
+
+    window.addEventListener('beforeprint', prepareForPrint);
+    window.addEventListener('afterprint', restoreAfterPrint);
   }
 
   function wireDataControls() {
     const doPrint = () => {
-      DATA.roles.forEach((r) => state.expandedRoles.add(r.id));
-      renderExperience();
-      lucide.createIcons();
-      setTimeout(() => window.print(), 100);
+      prepareForPrint();
+      setTimeout(() => window.print(), 80);
     };
-    document.getElementById('print-btn').addEventListener('click', doPrint);
-    document.getElementById('mobile-print-btn').addEventListener('click', doPrint);
+    const printBtn = document.getElementById('print-btn');
+    const mobilePrintBtn = document.getElementById('mobile-print-btn');
+    if (printBtn) printBtn.addEventListener('click', doPrint);
+    if (mobilePrintBtn) mobilePrintBtn.addEventListener('click', doPrint);
 
     document.querySelectorAll('.download-resume-btn').forEach((btn) => {
       btn.addEventListener('click', triggerEmbeddedPdfDownload);
@@ -1691,41 +1953,73 @@
 
     const searchInput = document.getElementById('experience-search');
     const clearBtn = document.getElementById('clear-search-btn');
-    searchInput.addEventListener('input', (e) => {
-      state.searchQuery = e.target.value;
-      clearBtn.classList.toggle('hidden', state.searchQuery.length === 0);
-      renderTimeline();
-      renderExperience();
-      lucide.createIcons();
-    });
-    clearBtn.addEventListener('click', () => {
-      state.searchQuery = '';
-      searchInput.value = '';
-      clearBtn.classList.add('hidden');
-      renderTimeline();
-      renderExperience();
-      lucide.createIcons();
-    });
+    let searchDebounceId = null;
 
-    document.getElementById('reset-filters-btn').addEventListener('click', () => {
-      state.category = 'all';
-      state.searchQuery = '';
-      state.activeSkill = null;
-      searchInput.value = '';
-      clearBtn.classList.add('hidden');
-      renderAll();
-    });
+    if (searchInput && clearBtn) {
+      searchInput.addEventListener('input', (e) => {
+        const nextQuery = e.target.value;
+        clearBtn.classList.toggle('hidden', nextQuery.length === 0);
+        clearTimeout(searchDebounceId);
+        searchDebounceId = setTimeout(() => {
+          state.searchQuery = nextQuery;
+          state.filterCollapsedRoles.clear();
+          renderTimeline();
+          renderExperience();
+          renderIcons();
+        }, 120);
+      });
+      clearBtn.addEventListener('click', () => {
+        clearTimeout(searchDebounceId);
+        state.searchQuery = '';
+        state.filterCollapsedRoles.clear();
+        searchInput.value = '';
+        clearBtn.classList.add('hidden');
+        renderTimeline();
+        renderExperience();
+        renderIcons();
+        searchInput.focus();
+      });
+    }
 
-    document.getElementById('expand-all-btn').addEventListener('click', () => {
-      DATA.roles.forEach((r) => state.expandedRoles.add(r.id));
-      renderExperience();
-      lucide.createIcons();
-    });
-    document.getElementById('collapse-all-btn').addEventListener('click', () => {
-      state.expandedRoles.clear();
-      renderExperience();
-      lucide.createIcons();
-    });
+    const resetBtn = document.getElementById('reset-filters-btn');
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        clearTimeout(searchDebounceId);
+        state.category = 'all';
+        state.searchQuery = '';
+        state.activeSkill = null;
+        state.filterCollapsedRoles.clear();
+        if (searchInput) searchInput.value = '';
+        if (clearBtn) clearBtn.classList.add('hidden');
+        renderAll();
+      });
+    }
+
+    const expandAllBtn = document.getElementById('expand-all-btn');
+    if (expandAllBtn) {
+      expandAllBtn.addEventListener('click', () => {
+        if (hasActiveExperienceFilter()) {
+          state.filterCollapsedRoles.clear();
+        } else {
+          DATA.roles.forEach((r) => state.expandedRoles.add(r.id));
+        }
+        renderExperience();
+        renderIcons();
+      });
+    }
+
+    const collapseAllBtn = document.getElementById('collapse-all-btn');
+    if (collapseAllBtn) {
+      collapseAllBtn.addEventListener('click', () => {
+        if (hasActiveExperienceFilter()) {
+          getFilteredRoles().forEach((r) => state.filterCollapsedRoles.add(r.id));
+        } else {
+          state.expandedRoles.clear();
+        }
+        renderExperience();
+        renderIcons();
+      });
+    }
 
     document.querySelectorAll('.copy-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1738,7 +2032,7 @@
   async function init() {
     initTheme();
     wireStaticControls();
-    lucide.createIcons();
+    renderIcons();
 
     try {
       DATA = await window.loadResumeData('resume.yaml');
@@ -1772,10 +2066,15 @@
     renderAll();
 
     // If the visitor landed directly on a section hash (e.g., #education), re-scroll after async render
-    if (window.location.hash) {
-      const target = document.querySelector(window.location.hash);
-      if (target) {
-        requestAnimationFrame(() => target.scrollIntoView());
+    if (window.location.hash && window.location.hash.length > 1) {
+      try {
+        const targetId = decodeURIComponent(window.location.hash.slice(1));
+        const target = document.getElementById(targetId);
+        if (target) {
+          requestAnimationFrame(() => target.scrollIntoView());
+        }
+      } catch (e) {
+        // Ignore malformed URL hash fragments
       }
     }
   }

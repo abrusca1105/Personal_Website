@@ -1,0 +1,45 @@
+name: Build Tailwind CSS
+
+on:
+  push:
+    paths:
+      - 'index.html'
+      - 'app.js'
+      - 'src/input.css'
+      - 'tailwind.config.js'
+      - 'package.json'
+      - '.github/workflows/build-tailwind.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build minified Tailwind CSS & vendor assets
+        run: npm run build
+
+      - name: Commit updated build assets if changed
+        run: |
+          if [ -n "$(git status --porcelain tailwind.css vendor/lucide.min.js)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add tailwind.css vendor/lucide.min.js
+            git commit -m "chore: rebuild compiled tailwind.css and vendor assets"
+            git push origin "HEAD:${{ github.ref_name }}"
+          fi

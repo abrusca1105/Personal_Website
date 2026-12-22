@@ -358,8 +358,11 @@
           (cert.issuedDate
             ? formatIsoRange(cert.issuedDate, cert.expirationDate || null)
             : '');
+        const acronymMatch = cert.name ? /\(([^)]+)\)/.exec(String(cert.name)) : null;
+        const shortName = cert.shortName || (acronymMatch ? acronymMatch[1] : cert.name || '');
         return {
           ...cert,
+          shortName,
           issuedMs: parseIsoToMs(cert.issuedDate, false),
           issued,
           validity,

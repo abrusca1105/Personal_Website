@@ -1,42 +1,57 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Anthony Brusca — Financial Data Analyst &amp; PMO Consultant</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <meta name="description" content="Anthony Brusca — Financial Data Analyst, PMO &amp; Enterprise Systems Consultant (PMI CAPM® Certified). Turning complex financial, operational, and project data into clear executive decisions." />
+  <link rel="canonical" href="https://anthonybrusca.com/" />
+  <meta name="theme-color" content="#eef5fc" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#020617" media="(prefers-color-scheme: dark)" />
+
+  <!-- Open Graph / Social Sharing -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://anthonybrusca.com/" />
+  <meta property="og:site_name" content="Anthony Brusca" />
+  <meta property="og:title" content="Anthony Brusca — Financial Data Analyst &amp; PMO Consultant" />
+  <meta property="og:description" content="Turning complex financial, operational, and project data into clear executive decisions. PMI CAPM® Certified · Power BI, Microsoft Fabric, PMO Tooling &amp; Enterprise Systems." />
+  <meta property="og:image" content="https://anthonybrusca.com/headshot.jpg" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Anthony Brusca — Financial Data Analyst &amp; PMO Consultant" />
+  <meta name="twitter:description" content="Turning complex financial, operational, and project data into clear executive decisions." />
+  <meta name="twitter:image" content="https://anthonybrusca.com/headshot.jpg" />
+
+  <!-- Inline SVG Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23004484'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-family='system-ui,-apple-system,sans-serif' font-size='28' font-weight='800' fill='%23ffffff'%3EAB%3C/text%3E%3C/svg%3E" />
+
+  <!-- Preload primary data file -->
+  <link rel="preload" href="resume.yaml" as="fetch" crossorigin="anonymous" />
+
+  <!-- Apply saved or system theme before first paint to prevent light-mode flash -->
   <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            brand: {
-              50: '#eef5fc',
-              100: '#d8e8f8',
-              200: '#b5d3f2',
-              300: '#82b5e8',
-              400: '#4990db',
-              500: '#2472c8',
-              600: '#0056a8',
-              700: '#004484',
-              800: '#00376b',
-              900: '#002a54',
-              950: '#001b38',
-            }
-          },
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
-          }
+    (function () {
+      try {
+        var saved = localStorage.getItem('ab_resume_theme');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (saved === 'dark' || (saved !== 'light' && prefersDark)) {
+          document.documentElement.classList.add('dark');
         }
-      }
-    };
+      } catch (e) {}
+    })();
   </script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js"></script>
-  <link rel="stylesheet" href="styles.css?v=2026-12-18" />
+
+  <link rel="stylesheet" href="tailwind.css?v=2026-12-22" />
+  <link rel="stylesheet" href="styles.css?v=2026-12-22" />
+
+  <script src="vendor/lucide.min.js" defer></script>
+  <script src="vendor/js-yaml.min.js" defer></script>
+  <script src="data.js?v=2026-12-22" defer></script>
+  <script src="app.js?v=2026-12-22" defer></script>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-brand-700 selection:text-white transition-colors duration-200">
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-brand-700 focus:text-white focus:text-sm focus:font-semibold focus:shadow-lg">
+    Skip to main content
+  </a>
 
   <!-- Sticky Navigation -->
   <header class="sticky top-0 z-40 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md">
@@ -61,19 +76,19 @@
         </nav>
 
         <div class="flex items-center gap-2 shrink-0">
-          <button id="theme-toggle" type="button" aria-label="Toggle dark mode" class="p-2 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-            <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
-            <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+          <button id="theme-toggle" type="button" aria-label="Toggle dark mode" aria-pressed="false" class="p-2 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+            <i data-lucide="moon" aria-hidden="true" class="w-4 h-4 block dark:hidden"></i>
+            <i data-lucide="sun" aria-hidden="true" class="w-4 h-4 hidden dark:block"></i>
           </button>
           <button id="print-btn" type="button" aria-label="Print page" title="Print full page" class="hidden sm:inline-flex items-center justify-center p-2 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-            <i data-lucide="printer" class="w-4 h-4"></i>
+            <i data-lucide="printer" aria-hidden="true" class="w-4 h-4"></i>
           </button>
-          <a href="#" download class="download-resume-btn hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-sm font-medium shadow-sm transition-colors">
-            <i data-lucide="download" class="w-4 h-4"></i>
+          <a href="Anthony_Brusca_Resume_2026-12-07.pdf" download="Anthony_Brusca_Resume_2026-12-07.pdf" class="download-resume-btn hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-sm font-medium shadow-sm transition-colors">
+            <i data-lucide="download" aria-hidden="true" class="w-4 h-4"></i>
             <span>Resume PDF</span>
           </a>
-          <button id="mobile-menu-btn" type="button" aria-label="Open menu" aria-expanded="false" class="md:hidden p-2 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-            <i data-lucide="menu" class="w-5 h-5"></i>
+          <button id="mobile-menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu" class="md:hidden p-2 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+            <i data-lucide="menu" aria-hidden="true" class="w-5 h-5"></i>
           </button>
         </div>
       </div>
@@ -90,12 +105,12 @@
           <a href="#availability" class="mobile-nav-link px-3 py-2 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-brand-50 dark:hover:bg-slate-800">Availability</a>
           <a href="#contact" class="mobile-nav-link px-3 py-2 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-brand-50 dark:hover:bg-slate-800">Contact</a>
           <div class="grid grid-cols-2 gap-2 mt-2">
-            <a href="#" download class="download-resume-btn inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-brand-700 text-white font-medium">
-              <i data-lucide="download" class="w-4 h-4"></i>
+            <a href="Anthony_Brusca_Resume_2026-12-07.pdf" download="Anthony_Brusca_Resume_2026-12-07.pdf" class="download-resume-btn inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-brand-700 text-white font-medium">
+              <i data-lucide="download" aria-hidden="true" class="w-4 h-4"></i>
               <span>Resume PDF</span>
             </a>
             <button id="mobile-print-btn" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-medium">
-              <i data-lucide="printer" class="w-4 h-4"></i>
+              <i data-lucide="printer" aria-hidden="true" class="w-4 h-4"></i>
               <span>Print</span>
             </button>
           </div>
@@ -104,16 +119,28 @@
     </div>
   </header>
 
-  <main>
+  <main id="main-content">
+    <noscript>
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+        <div class="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-950 shadow-sm">
+          <div class="font-bold text-base mb-1">JavaScript is required for the interactive resume</div>
+          <p class="leading-relaxed">
+            Enable JavaScript to browse the interactive timeline, filters, and skills matrix, or
+            <a href="Anthony_Brusca_Resume_2026-12-07.pdf" download="Anthony_Brusca_Resume_2026-12-07.pdf" class="underline font-semibold">download the PDF resume directly</a>.
+          </p>
+        </div>
+      </div>
+    </noscript>
+
     <!-- Error Banner (shown only if resume.yaml fails to load or has a YAML syntax error) -->
-    <div id="data-error-banner" class="hidden max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6"></div>
+    <div id="data-error-banner" role="alert" class="hidden max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6"></div>
 
     <!-- Hero / Overview Section -->
     <section id="overview" class="relative overflow-hidden bg-gradient-to-b from-brand-50/80 via-white to-slate-50 dark:from-brand-950/60 dark:via-slate-950 dark:to-slate-950 border-b border-slate-200/70 dark:border-slate-800/70">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           <div class="lg:col-span-8 space-y-6">
-            <div id="hero-badges" class="flex flex-wrap items-center gap-2">
+            <div id="hero-badges" class="flex flex-wrap items-center gap-2 min-h-[2rem]">
               <!-- Populated from resume.yaml -->
             </div>
 
@@ -121,27 +148,27 @@
               <h1 id="hero-name" class="text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white">
                 Anthony Brusca
               </h1>
-              <p id="hero-headline" class="text-lg sm:text-xl font-semibold text-brand-700 dark:text-brand-300"></p>
-              <p id="hero-tagline" class="text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl"></p>
+              <p id="hero-headline" class="text-lg sm:text-xl font-semibold text-brand-700 dark:text-brand-300">Financial Data Analyst · PMO &amp; Enterprise Systems Consultant</p>
+              <p id="hero-tagline" class="text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">Turning complex financial, operational, and project data into clear executive decisions.</p>
             </div>
 
             <div class="flex flex-wrap items-center gap-3 pt-1 no-print">
-              <a href="#" download class="download-resume-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold shadow-sm transition-colors">
-                <i data-lucide="file-down" class="w-4 h-4"></i>
+              <a href="Anthony_Brusca_Resume_2026-12-07.pdf" download="Anthony_Brusca_Resume_2026-12-07.pdf" class="download-resume-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold shadow-sm transition-colors">
+                <i data-lucide="file-down" aria-hidden="true" class="w-4 h-4"></i>
                 <span>Download Resume (PDF)</span>
               </a>
               <a href="#experience" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 text-sm font-semibold transition-colors">
-                <i data-lucide="briefcase" class="w-4 h-4 text-brand-700 dark:text-brand-400"></i>
+                <i data-lucide="briefcase" aria-hidden="true" class="w-4 h-4 text-brand-700 dark:text-brand-400"></i>
                 <span>Explore Full Career</span>
               </a>
               <a href="#contact" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-brand-700 dark:hover:text-brand-300 hover:bg-brand-50 dark:hover:bg-slate-800/70 text-sm font-medium transition-colors">
-                <i data-lucide="mail" class="w-4 h-4"></i>
+                <i data-lucide="mail" aria-hidden="true" class="w-4 h-4"></i>
                 <span>Contact</span>
               </a>
-              <a id="hero-linkedin" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-brand-700 dark:hover:text-brand-300 hover:bg-brand-50 dark:hover:bg-slate-800/70 text-sm font-medium transition-colors">
-                <i data-lucide="linkedin" class="w-4 h-4"></i>
+              <a id="hero-linkedin" href="https://www.linkedin.com/in/anthonybrusca" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-brand-700 dark:hover:text-brand-300 hover:bg-brand-50 dark:hover:bg-slate-800/70 text-sm font-medium transition-colors">
+                <i data-lucide="linkedin" aria-hidden="true" class="w-4 h-4"></i>
                 <span>LinkedIn</span>
-                <i data-lucide="external-link" class="w-3.5 h-3.5 opacity-70"></i>
+                <i data-lucide="external-link" aria-hidden="true" class="w-3.5 h-3.5 opacity-70"></i>
               </a>
             </div>
           </div>
@@ -155,6 +182,10 @@
                   id="hero-headshot"
                   src="headshot.jpg"
                   alt="Anthony Brusca headshot"
+                  width="200"
+                  height="200"
+                  fetchpriority="high"
+                  decoding="async"
                   class="w-full h-auto rounded-xl object-cover aspect-[4/5]"
                 />
               </div>
@@ -180,7 +211,7 @@
     <section id="experience" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14">
       <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
         <div>
-          <span id="experience-eyebrow" class="text-xs font-bold uppercase tracking-wider text-brand-700 dark:text-brand-400">Complete Career Archive (2016–Present)</span>
+          <span id="experience-eyebrow" class="text-xs font-bold uppercase tracking-wider text-brand-700 dark:text-brand-400">Complete Career Archive (2014–Present)</span>
           <h2 id="experience-heading" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1">Work Experience</h2>
           <p id="experience-subheading" class="text-sm text-slate-600 dark:text-slate-400 mt-1">Every role, consulting engagement, and systems milestone stitched together with audited dates.</p>
         </div>
@@ -206,21 +237,22 @@
             <!-- Populated by app.js -->
           </div>
           <div class="relative w-full lg:w-72">
-            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <label for="experience-search" class="sr-only">Search tools, projects, and roles</label>
+            <i data-lucide="search" aria-hidden="true" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
             <input
               id="experience-search"
-              type="text"
+              type="search"
               placeholder="Search tools, projects, roles..."
               class="w-full pl-9 pr-9 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-700/40 focus:border-brand-700"
             />
             <button id="clear-search-btn" type="button" aria-label="Clear search" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
-              <i data-lucide="x" class="w-4 h-4"></i>
+              <i data-lucide="x" aria-hidden="true" class="w-4 h-4"></i>
             </button>
           </div>
         </div>
 
         <div id="active-filter-bar" class="hidden flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
-          <div id="active-filter-text" class="text-slate-600 dark:text-slate-300 font-medium"></div>
+          <div id="active-filter-text" aria-live="polite" class="text-slate-600 dark:text-slate-300 font-medium"></div>
           <button id="reset-filters-btn" type="button" class="text-brand-700 dark:text-brand-300 font-semibold hover:underline">
             Reset all filters
           </button>
@@ -289,7 +321,7 @@
           <!-- Static US Census Inline SVG Commute Area Map -->
           <div class="lg:col-span-6 flex flex-col items-center">
             <div id="commute-map-wrapper" class="relative w-full max-w-[540px]">
-              <svg id="commute-area-svg" class="commute-map-svg w-full h-auto block select-none" viewBox="0 0 600 660" role="img" aria-label="Map of current NY/NJ local commute area highlighting 12 New Jersey counties plus Manhattan and Staten Island" xmlns="http://www.w3.org/2000/svg">
+              <svg id="commute-area-svg" class="commute-map-svg w-full h-auto block select-none" viewBox="0 0 600 660" role="group" aria-label="Interactive map of current NY/NJ local commute area highlighting 12 New Jersey counties plus Manhattan and Staten Island" xmlns="http://www.w3.org/2000/svg">
                 <defs>
                   <clipPath id="map-clip">
                     <rect x="0" y="0" width="600" height="660" />
@@ -328,14 +360,9 @@
                     <path class="context-county" data-fips="09001" d="M496.4 153L489.3 156.3L499.4 146.3L502.3 146.3L496.4 153ZM467.3 98.2L465.4 95.1L465.7 87.4L471.4 3L472.9 3L475.1 4.9L476 4.4L477.7 7.8L475.2 10.1L484.9 38.1L485.7 46.6L495.8 40.7L495.5 42.8L497.3 43.9L498 47.1L507 52L511.9 51.6L512.3 57.1L516.9 56.4L519 60.8L522.2 59.3L523.5 62.7L527.2 62L533.1 67.1L532.8 69.9L534.1 71.8L535.5 73.3L538.4 73.4L542.5 81.3L546.3 86L553.1 91.1L555.6 95.2L552.2 98.5L551.5 105.9L547.3 111.4L547.4 118.2L545 122.9L547.7 126.4L547.1 130.8L543.6 131.8L534.7 126.9L525.3 132.9L524.1 132.5L519 139.1L514.5 136.5L506.3 140.9L498.6 142.4L486.9 154L480.7 155.4L479 159.2L476.1 156.2L471.7 158.5L471.7 160.8L469.5 164L468.3 160.2L463.3 163.9L461.8 167.6L459.2 167.8L459 165.4L455.5 164.3L448.2 167.5L445.6 171.7L446.1 165.1L432.5 143.2L478 115.5L467.3 98.2Z"/>
                     <path class="context-county" data-fips="09003" d="M605.9 -80.2L611.1 -80.9L612 -85.6L613.9 -87.7L613.2 -89.2L640.7 -87.9L640.8 -86.4L643.9 -86.4L647.1 -87.7L659 -88.8L662.1 -67.1L658.2 -66.5L657.3 -44.4L661.3 -45.4L659.3 -32.7L665.2 -33.5L670.4 1.7L673.8 4.1L677.6 11.9L677.3 19.1L676.1 21.9L666.9 23.6L659.7 7.9L636.5 11.3L637 9.6L621 12.7L620.8 18.5L613.7 21.4L613.8 24.8L604.7 26.2L601.4 30.9L600.1 30.5L600.2 28.4L599.4 28.9L599.8 26.8L595.9 27.7L596.7 33.3L592.3 32.3L589.4 28.5L577.7 30.3L580.1 17.6L579.2 8.5L570.9 9.7L564.6 -29.8L577.2 -31.8L579.6 -40.2L576.4 -41.9L578.8 -54L583.5 -54.4L588.8 -73.5L562.3 -71.8L566.1 -89.9L602.4 -89.3L601.8 -79.6L605.9 -80.2Z"/>
                     <path class="context-county" data-fips="09005" d="M473.5 3.2L471.4 3L477.2 -92.6L566.1 -89.9L562.3 -71.8L588.8 -73.5L583.5 -54.4L578.8 -54L576.4 -41.9L579.6 -40.2L577.2 -31.8L564.6 -29.8L570.9 9.7L567 12.4L563.8 12.8L564.3 16L561.1 15.8L556.7 18L557 22.4L552.4 23.1L550.6 26.9L537.2 30.2L538.8 40.9L529.8 42.3L522.6 41.2L508.5 43.1L507 48.1L509.6 52.5L498 47.1L497.3 43.9L495.5 42.8L495.8 40.7L485.7 46.6L484.9 38.1L475.2 10.1L477.7 7.8L476 4.4L475.1 4.9L473.5 3.2Z"/>
-                    <path class="context-county" data-fips="09007" d="M679.7 99.5L669.7 99.2L665.8 101.4L663.4 101.2L659.5 103.8L655.3 102.8L653.7 104.9L651.9 103.2L652.2 98.8L650.1 98.4L644.3 91.1L644.8 88L639.5 86.7L640.6 77.3L639.8 72.7L636.4 68.3L636.2 66.2L632.7 64.5L634.2 62L633.1 60.5L632.1 59.7L615 63.4L617.2 48L615.5 48.6L613.7 21.4L620.8 18.5L621 12.7L637 9.6L636.5 11.3L659.7 7.9L673.6 38.3L693.6 35.9L696.9 60.2L673 63.2L674.9 71.2L681.7 72.7L683.8 75.1L683.1 81.6L687.1 85.3L689.1 89.3L688.7 94.6L690.2 98.9L688.9 99.5L689 101.5L681.8 103.4L679.7 99.5Z"/>
                     <path class="context-county" data-fips="09009" d="M589.8 108.2L585.4 106.7L587.5 103.9L584.8 98.2L583.2 98.4L582.5 101.7L579.7 104.2L574.8 105.9L565 117.6L558.4 116.2L553 120.2L547.7 126.4L545.5 124.7L545.2 121.8L547.4 118.2L547.3 111.4L551.5 105.9L552.2 98.5L555 96.6L555.7 94.6L553.1 91.1L546.3 86L538.4 73.4L535.5 73.3L534.1 71.8L532.8 69.9L533.1 67.1L527.2 62L523.5 62.7L522.2 59.3L518.6 60.5L516.9 56.4L512.3 57.1L511.9 51.6L509.6 51.9L507 48.1L508.1 43.5L522.6 41.2L529.8 42.3L538.8 40.9L537.2 30.2L550.6 26.9L552.4 23.1L557 22.4L556.7 18L561.1 15.8L564.3 16L563.8 12.8L567 12.4L570.9 9.7L579.2 8.5L580.1 17.6L577.7 30.3L589.4 28.5L592.3 32.3L596.7 33.3L595.9 27.7L599.8 26.8L599.4 28.9L600.2 28.4L600.1 30.5L601.4 30.9L604.7 26.2L613.8 24.8L615.5 48.6L617.2 48L615 63.4L632.1 59.7L633.1 60.5L634.2 62L632.7 64.5L636.2 66.2L636.4 68.3L639.8 72.7L640.6 77.3L639.5 86.7L644.8 88L644.3 91.1L650.1 98.4L652.2 98.8L651.9 103.2L653.7 104.9L651.9 106.2L645.2 101L632.1 102.4L630.4 101.6L626.3 104.4L625.3 107.1L621.6 107.7L621.2 105.3L619.4 104.1L617.4 105.2L612.9 102.1L607.5 102.7L601.5 105.8L596.1 104.7L594.9 106.9L589.8 108.2Z"/>
-                    <path class="context-county" data-fips="09011" d="M782.9 67L785 76.4L784.2 80.6L785.3 82.9L779.6 88.9L778.2 86.3L774.8 84.9L769.2 86L763.8 84.6L759.1 87.9L757 86.6L755.9 88.9L753.6 89.2L752.7 92.3L749.6 89.8L738 89.1L732.9 94.2L728.7 94.1L719.4 88L715.9 90.7L715.5 97.6L709.9 93.9L706.8 94.3L706.9 96.4L705.1 98.2L690.2 98.9L688.7 94.9L688.8 87.9L683.1 81.6L683.8 75.1L681.7 72.7L674.9 71.2L673 63.2L696.9 60.2L693.6 35.9L673.6 38.3L666.9 23.6L676.1 21.9L677.3 19.1L682.3 22.4L683.9 19.2L687.5 20.2L692.7 18.2L693.3 14.9L691.5 8.7L697.2 6.1L701.9 1.7L703.8 1.9L702.7 -3.4L704.3 -3.1L705.2 -5L707.2 -5.2L708.3 -8.9L724.4 5.2L725.2 3.2L726.3 3.3L762.6 11L780.1 8.6L793.1 9.6L791.3 65.1L787.4 64.3L782.9 67Z"/>
-                    <path class="context-county" data-fips="09013" d="M734.7 -87.4L735.2 -69.9L713.3 -69.7L713.2 -39L723.1 -39L724.6 -18.6L721.8 -17.4L720.6 -19.1L718.8 -19.1L717.3 -15.2L718 -12.9L716.8 -12.3L706.7 -12.3L709.1 -8.9L708.1 -8.8L707.2 -5.2L705.2 -5L704.3 -3.1L702.7 -3.4L703.8 1.9L701.9 1.7L697.2 6.1L691.5 8.7L693.3 14.9L692.7 18.2L687.5 20.2L683.9 19.2L682.3 22.4L677.3 19.1L677.6 11.9L673.8 4.1L670.4 1.7L665.2 -33.5L659.3 -32.7L661.3 -45.4L657.3 -44.4L658.2 -66.5L662.1 -67.1L659 -88.8L734.7 -87.4Z"/>
-                    <path class="context-county" data-fips="09015" d="M734.7 -87.4L790.7 -86.1L793.1 9.6L780.1 8.6L762.6 11L726.3 3.3L725.2 3.2L724.4 5.2L706.8 -11.4L706.7 -12.3L716.8 -12.3L718 -12.9L717.3 -15.2L718.8 -19.1L720.6 -19.1L721.8 -17.4L724.6 -18.6L723.1 -39L713.2 -39L713.3 -69.7L735.2 -69.9L734.7 -87.4Z"/>
                     <path class="context-county" data-fips="10001" d="M54.7 582.3L63.1 581.7L72.2 583.8L74.9 583.5L80.8 579.1L87.4 579.4L89.2 578.3L90.2 574.6L92.6 573L91.8 570.7L92.4 569.7L93.5 570.6L92.9 569L95.3 568.4L96.4 569.3L100.7 565.7L104.1 568.4L104.8 571.2L114.4 578.3L115 582.3L121.1 592.4L120.6 599.8L122.9 604.4L119.7 616L121.2 637.4L123.9 641.2L132.6 648.6L137.4 658L138 666.3L136.6 664.5L132.1 666L132 664.1L130.4 665.9L129 663.6L127.9 664.4L127.6 663.1L125.1 662.6L124.8 664L123 663.9L121.4 666.1L121.2 673.1L120 672.5L115.2 674.7L109.6 674.7L105.9 676.4L99.2 687.9L92.8 692.7L61.7 694.1L54.7 582.3Z"/>
                     <path class="context-county" data-fips="10003" d="M90.9 512.2L91 513.3L88.9 512.1L88.2 509.6L90.9 512.2ZM92.7 507.9L91.5 508L89.7 503.6L92 502.1L92.7 507.9ZM57.3 469.2L68.5 458.3L76.7 454.1L85.6 451.9L103.3 452.9L111.6 456L120.6 461.9L114.6 465L110.6 469.2L107.2 481.5L105.2 481.6L103.7 484.8L101.4 486.5L101.2 488.5L97.5 486.9L91.5 495.6L86.8 497L82 504.2L82.2 509.9L91.3 518.4L90 526.8L91.7 528.5L90.6 531.4L88.8 531.2L86.7 534.3L85.7 538.4L86.4 542.8L89.7 548.1L95.9 553.5L100.7 565.7L96.4 569.3L95.3 568.4L92.9 569L93.5 570.6L92.4 569.7L91.8 570.7L92.6 573L90.2 574.6L89.2 578.3L87.4 579.4L80.8 579.1L74.9 583.5L70.6 583.8L68.7 582.2L63.1 581.7L54.7 582.3L49.6 500.2L49.4 479.9L52.2 479.7L57.3 469.2Z"/>
-                    <path class="context-county" data-fips="10005" d="M66.1 767.4L61.7 694.1L92.8 692.7L99.2 687.9L105.9 676.4L109.6 674.7L115.2 674.7L120 672.5L121.2 673.1L121.4 666.1L125.3 662.5L127.6 663.1L127.9 664.4L129 663.6L130.9 666L131.8 664.1L133 666.3L136.3 664.5L137.7 665.3L139.7 668L137.9 671.4L139.5 674.2L160.6 699.6L171.1 705.4L177.9 703.9L178.5 700.3L180.7 707.8L183.8 734.3L186.9 784.2L122.8 784L67.1 782.1L66.1 767.4Z"/>
                     <path class="context-county" data-fips="34001" d="M303.2 567.7L296.4 570.7L281.2 581.4L276.3 581.7L272.8 579.1L266.5 583.3L262.9 582.5L260.5 584.2L259.6 582.2L257.7 582.1L256.6 584.1L256 582.2L252.1 584.1L251.3 582.8L248.7 583.4L248 581.8L243.1 582.8L237.2 581.7L236 579.8L228.5 580.2L226.1 577.9L221.8 576.8L221.3 574.7L223.5 562.9L222.3 558.5L223.4 554.6L222.8 551.6L198.7 529.8L245 477.9L258 489.6L260.2 502.8L263 503.9L264.2 502.7L265 504.4L266.3 502.9L272.4 506.4L274.9 509.7L278.9 509.8L281.8 515.4L283.9 516.7L286.2 515.6L290.1 519.8L292.4 519.4L293.6 521L295.8 519.8L297.1 522L298.6 519.1L298.9 521.9L300.6 523.5L300.4 520.4L304.3 519.6L311.1 533.7L319.1 531.7L323.8 533.4L325.3 540.3L319.6 549.8L313.7 557L306.3 562.9L306 565.9L303.2 567.7Z"/>
                     <path class="context-county" data-fips="34005" d="M197.7 403.6L208.6 395.9L221.8 392.2L226.6 387.3L229 381.7L235.9 383.3L240.8 379.9L244.2 379.7L250.5 373.2L250.9 371.4L249.9 372L249.3 369.8L251.3 367.7L256.5 370.3L255.9 372.1L258.8 372.3L264.1 376.3L265.9 376.3L266.3 378.2L272.6 378.9L309.4 467.4L309.3 510.2L307.4 516L304 516.9L304.3 519.6L300.4 520.4L301 523.4L298.9 521.9L299 519.3L297.9 519.4L297.1 522L295.8 519.8L293.6 521L292.4 519.4L290.1 519.8L286.2 515.6L283.9 516.7L281.8 515.4L278.9 509.8L274.9 509.7L272.4 506.4L266.3 502.9L265 504.4L264.2 502.7L263 503.9L260.2 502.8L259.1 492.7L256.2 487.2L238.2 472.8L231.8 464.9L226.4 463.3L218.9 465.4L215.4 464.8L214 463.1L208.6 439.8L205.3 437.1L203.1 432.2L199 430.2L200.4 427.1L196.3 427L193.2 425.5L192.3 419.9L194.1 417.4L192.5 415.1L189.4 413.5L184.8 414.5L187.2 410.3L193.9 407.3L197.7 403.6Z"/>
                     <path class="context-county" data-fips="34007" d="M170 439.5L172.2 433.9L170.7 428.5L171.8 422.5L182.6 417.2L184.8 414.5L190.9 414.1L194.1 417.4L192.3 419.9L193.2 425.5L196.3 427L200.4 427.1L199 430.2L203.1 432.2L205.3 437.1L208.6 439.8L214 463.1L215.4 464.8L218.9 465.4L226.4 463.3L231.8 464.9L238.2 472.8L245 477.9L218.8 507.3L214 501.6L212.9 493.5L208.9 487.3L203.6 484.4L198.4 483.6L197 481.2L191.6 477.8L191.9 474L187.9 470.2L185.8 464.9L184.2 464.3L182.2 467.3L181.5 465.6L179.8 465.9L180.7 463.1L182.4 462.5L182.5 460.3L179.5 457.4L180.5 450.8L176.5 447.7L176.3 445.7L175 446.6L174 444.6L173.9 445.8L173.6 443.4L171.6 442.2L171.9 440.8L170 439.5Z"/>
@@ -346,8 +373,6 @@
                     <path class="context-county" data-fips="34037" d="M302.9 110.8L313.9 117.9L263.1 176.1L263.8 181.6L260.5 185.5L260.5 187.3L249.6 192.8L249.3 190.6L245.8 187.5L239.1 189.7L202 144.5L197.5 146.1L199.7 140.8L210.3 134L213.6 129.6L221.9 114.4L220.9 110.7L222.5 106.6L224.6 105.1L226 99.6L229.1 95.5L234.5 91.3L234.1 88.9L238.4 87.8L241.9 82.5L247.9 82.2L252.7 79.7L302.9 110.8Z"/>
                     <path class="context-county" data-fips="34041" d="M182.2 194.4L181.2 189.2L176.4 183.7L173.6 175.8L170.8 174.5L171.7 170.2L179.3 164.4L191.2 158.2L193.6 151.7L201.4 147L202.1 144.7L239.1 189.7L231.9 197L232.6 202L229.1 205.3L229.8 208.1L226.7 212.5L223.7 216.3L221.1 216.5L220.5 218.2L213.8 221.9L214.1 224.1L208.9 229.1L201.6 239.3L199.8 239.1L195.4 243.3L192.9 243.1L187 246.7L175.6 256.7L168.9 259.2L163.5 266.5L160.6 268.3L158.5 262L160.9 260.2L158.7 254.2L163.1 247.7L159.4 246.3L158.1 243.8L162.1 234L159.4 229.1L162.7 226.6L164.1 222.7L171 223.6L177.2 217.3L180.4 211.2L178 207.5L178.2 205.6L183.7 205.5L186.5 201.1L182.2 194.4Z"/>
                     <path class="context-county" data-fips="36005" d="M425.5 203.6L424.7 206.2L424 202.6L425.5 203.6ZM396.9 189L407.9 192.5L409.6 190.2L411.9 194.1L422.1 197.3L421.1 202.8L422.6 207.7L421.2 206.9L420.5 203.5L419.1 205.4L416.7 205.7L416.2 208.6L421.7 217L415.9 215.9L409.4 217.2L404.4 220.7L395.4 216.7L394.3 208.4L399.2 199.2L398.7 197.8L397.6 198.6L394.3 197L396.9 189Z"/>
-                    <path class="context-county" data-fips="36017" d="M81 -265.6L116.3 -267.8L116.4 -265.9L141 -267.4L141.5 -265.8L137.7 -253.7L134.6 -249.7L135.9 -242.1L135.8 -239.6L134.6 -238.8L135.9 -236.9L133 -232.5L133.5 -229.6L135.5 -228.2L134.6 -222.8L127.7 -219L123.6 -208.6L121 -208L122.4 -206.5L122.3 -202.2L120.8 -200.5L121.7 -196.2L126.3 -184.6L120.4 -175.7L121 -171.9L123 -170L121.2 -167.6L121.9 -164.5L118.5 -159L118.2 -129.1L77.5 -129.2L77.3 -142.5L43.6 -142.6L40.5 -141.4L39.1 -145.3L35.2 -187.2L30.6 -262.3L81 -265.6Z"/>
-                    <path class="context-county" data-fips="36025" d="M140.8 -68.8L139.9 -67.3L138.3 -67.4L134.8 -72.2L132.4 -73.4L132.6 -78.4L129.1 -80.1L128.3 -82.2L125.5 -80.7L122.3 -81.8L117.6 -90.6L118.8 -159L123.4 -160.4L124.6 -159.2L126 -160.8L126.8 -159.4L130.3 -160.2L132.5 -159.1L138.7 -160.7L141.5 -165.3L145.9 -168.2L145.2 -169.7L147.4 -172.2L155.7 -172.4L157 -174.6L160.5 -175.5L159.3 -170.1L168.6 -177L169.4 -175.9L178.6 -185.8L185 -188.3L192.3 -187.9L192.6 -194.2L197.4 -190.7L197.7 -192.3L199 -191.7L200.6 -197.6L203.6 -198.3L203.8 -196.4L225 -208.9L238.4 -206.9L242.1 -209.4L246.8 -210.2L249.6 -210.2L266.8 -186.7L302.3 -167.8L282 -130.7L297.9 -122.6L288.2 -116.5L283.2 -116.9L279 -110.6L224.4 -76.7L167.6 -42.4L165.1 -43.7L163.5 -48.4L161.5 -45.2L158.1 -47.7L156 -47.1L154.4 -44.6L151.2 -47L149.3 -45.7L147.6 -46.2L146.9 -47.9L148.1 -49.5L145.6 -52L146.2 -57L144.1 -64.9L142.2 -65.9L140.8 -68.8Z"/>
                     <path class="context-county" data-fips="36059" d="M489 263.8L460.8 272.7L461 269.8L459.3 269.5L427.5 270.1L430.7 268L430.6 265.6L429.1 263.3L427.4 263.8L425.4 262.6L425.3 260L430.2 257.5L430 254.5L433 253.1L432 236.3L436.2 234.9L437.6 232.1L437.3 228.9L428.9 222.4L424.9 217L427.5 210.6L432.4 204.2L432.1 200.9L435.1 200L442.2 203.2L445.8 201.5L446.1 198L450 193.1L453 193.2L461.8 188.8L465.9 190.5L472 189.5L475.4 187L476.5 187.8L479 192.8L479.3 198.3L481.8 200.8L483.1 207.2L489.1 248.7L489 263.8Z"/>
                     <path class="context-county" data-fips="36071" d="M284.2 99L252.4 79.8L253.4 77.3L250.2 74.4L248.8 71L245.5 69.9L244.1 67.9L244.9 61.9L241.3 62.3L242.1 61.1L240.1 56.9L240.6 54.1L242.4 53.2L240.4 46.7L293.5 43.3L295.3 38.7L299.2 35.1L299.1 33.4L301.1 32.8L304.4 27.1L305.7 27.5L306 25.7L308 25.7L309.3 23L310.1 23.7L316.2 21.6L316.9 19.9L318.5 21L320.2 20.4L324 16.7L324.9 17.3L325.3 15.6L332.9 11.4L335.4 12.3L335.1 18.2L347 21.8L347.4 21L358.4 23.9L356.9 15.7L363.5 17.7L365.2 19.9L369.2 18.1L371.9 24.4L390.6 22L389.4 26.7L384.7 32.7L382.7 38.3L381.9 55.2L385.3 59.5L388.9 68.3L391.7 70.4L389.1 81.9L385.3 87.8L338.3 132.8L284.2 99Z"/>
                     <path class="context-county" data-fips="36081" d="M427.5 269.6L427.7 268.6L423.7 268.5L417.8 270L392.9 280.2L393 277.4L394.4 276L393.3 274.5L404.3 272.5L409.8 269L412.7 264.5L412.9 259.3L410.1 255.6L408.8 255.8L407.3 252L408.7 250.6L408.3 248.7L406.2 242.9L401.1 246.1L396.5 239.5L395 234.9L390.7 232.1L388.8 232.5L393.8 224.4L393.9 222.3L395.3 222.9L398.5 219.4L398.1 218.1L404.4 220.7L407.4 217.9L415.9 215.9L421.7 217L422.5 218.5L424.9 217L428.9 222.4L437.3 228.9L437.6 232.1L436.2 234.9L432 236.3L433 253.1L430 254.5L430.2 257.5L425.3 260L425.4 262.6L427.4 263.8L429.1 263.3L430.6 265.6L430.7 268L427.5 269.6Z"/>
@@ -355,22 +380,15 @@
                     <path class="context-county" data-fips="36105" d="M241.6 63L234.3 63.6L231.8 58.6L227.5 61.6L222.3 58.2L215.7 59.5L216.4 55.5L213.3 54L212.2 50.4L206.8 48.5L203.7 50.3L199.1 49.1L198.9 42.8L195.4 42.4L195.3 38.4L191.4 35.7L193 33.4L192.5 31.5L182.1 18.1L184.9 16.9L184.8 15.2L187.8 15.1L186.7 4L185 1.6L186.5 -0.3L186.2 -2.4L183.2 -7.4L183.6 -8.5L186.7 -8.6L186.1 -18.4L184.7 -21.4L181.9 -23.1L178.2 -22.4L176.5 -23.8L177.1 -27.2L178.7 -29.3L181.7 -29.9L182.6 -33.7L179.3 -33.1L174.9 -35.9L174.5 -41.4L168.8 -42.9L236.8 -84.3L297.5 -49.1L275 -16.6L308.4 8.4L312 20L314.1 21.1L310.6 23.6L309.3 23L308 25.7L306 25.7L306.1 27.3L304.4 27.1L301.1 32.8L299.1 33.4L299.2 35.1L295.3 38.7L293.5 43.3L240.4 46.7L242.4 53.2L240.6 54.1L240.1 56.9L242.1 61.1L241.6 63Z"/>
                     <path class="context-county" data-fips="36119" d="M424.2 195.7L425.2 197.5L423.7 197L424.2 195.7ZM443.6 136.3L432.5 143.2L446.1 165.1L445.1 175.8L441.7 177.2L440.2 181.5L427.1 189.5L422.1 197.3L411.9 194.1L409.6 190.2L407.9 192.5L397.1 188.3L401.1 172.5L402.3 162.5L401.4 147.7L402.8 133.9L394.6 117.4L387.3 106.8L387.5 103.1L392 97L385.4 90.4L385.1 88.6L466.5 77.5L465.4 95.1L478 115.5L443.6 136.3Z"/>
                     <path class="context-county" data-fips="36079" d="M469.1 40.1L466.5 77.5L385.1 88.6L389.1 81.9L391.7 70.4L388.9 68.3L385.3 59.5L394.2 47.3L459.9 37.8L469.2 37.6L469.1 40.1Z"/>
-                    <path class="context-county" data-fips="36007" d="M95.8 -80L-9.6 -79.9L-11.5 -126.7L-6 -127L-5 -138L-7.8 -144.7L-4.9 -144.9L-6.2 -150.1L-8.6 -150L-8.7 -152.2L-9.7 -152.2L-9.7 -153.8L-8.3 -153.8L-8.3 -156.3L-11.5 -162.1L-10.3 -167.3L-11.2 -172.3L-12.7 -172.3L-12.3 -175.7L-14.1 -183.2L6 -183.8L7.4 -182.9L35.4 -184.5L39.1 -145.3L40.5 -141.4L43.6 -142.6L77.3 -142.5L77.5 -129.2L118.2 -129.1L117.6 -90.6L122.3 -81.8L125.5 -80.7L128.3 -82.2L129.1 -80.1L95.8 -80Z"/>
-                    <path class="context-county" data-fips="36021" d="M487.6 -154.2L473.3 -101.8L475.4 -92.6L470.8 -92.7L469.8 -74.7L435.6 -81.6L399 -100.1L395 -99.9L396.5 -107.7L402.1 -122.5L405.2 -123.8L408.8 -128.3L410.2 -137.9L413.6 -141.8L418.5 -143.8L422 -150.5L422.2 -163L420.1 -174.3L423.8 -189.4L423.6 -195.7L422.1 -196.7L502.2 -208.3L487.6 -154.2Z"/>
                     <path class="context-county" data-fips="36027" d="M470.9 15.4L469.2 37.6L459.9 37.8L394.2 47.3L385.3 59.5L382.3 56.3L382.4 39.6L384.1 33.8L390.4 23.7L392.6 -1.4L391.8 -5.2L392.8 -19.2L390.9 -22.9L390.7 -27.2L391.5 -42.9L393.1 -46.7L388.5 -58.7L394.3 -84.1L393.6 -87.8L395 -99.9L399 -100.1L435.6 -81.6L469.8 -74.7L470.8 -92.7L477.2 -92.6L470.9 15.4Z"/>
-                    <path class="context-county" data-fips="36039" d="M367.9 -104.4L324.7 -108.8L282 -130.7L302.3 -167.8L299.4 -169.2L311.4 -174L317.5 -169.4L330.5 -171.3L333.7 -175.3L336.4 -174.8L334.6 -182.6L423.1 -196.5L423.8 -189.4L420.1 -174.7L422.7 -156.8L420.4 -146.2L418.5 -143.8L413.6 -141.8L410.2 -137.9L408.8 -128.3L405.2 -123.8L402.1 -122.5L398.5 -112.1L381.4 -124.5L381.2 -121.1L377.3 -120.8L374 -122.9L367.9 -104.4Z"/>
                     <path class="context-county" data-fips="36047" d="M393.3 274.5L391.2 272.8L383.5 273.5L379.6 272.5L381.3 267.3L375.8 265.2L374 260.2L375.9 254.9L378.5 251.8L377.6 246.3L381.1 244.4L383.1 240.6L387.6 240.1L388.8 232.5L390.4 232.1L395.3 235.2L396.5 239.5L401.1 246.1L406.2 242.9L408.3 248.7L408.7 250.6L407.3 252L408.8 255.8L410.1 255.6L412.9 259.3L412.7 264.5L409.8 269L404.3 272.5L393.3 274.5Z"/>
                     <path class="context-county" data-fips="36087" d="M354 141.6L338.3 132.8L385.3 87.8L385.4 90.4L392 97L387.5 103.1L387.3 106.8L394.6 117.4L402.8 133.9L401.4 147.7L402.4 158.8L401.6 168.7L399.5 168.6L354 141.6Z"/>
-                    <path class="context-county" data-fips="36107" d="M-87.4 -80.1L-93.6 -80.2L-94.3 -82.6L-90.6 -93L-93.9 -113.1L-92.9 -113.1L-94.7 -118.4L-94.5 -119.2L-89.6 -119.1L-90 -150.8L-78 -150.7L-78.1 -146.3L-67.3 -146.1L-67.1 -160L-55.1 -160L-55.1 -157.5L-43.5 -157.5L-43.5 -154.6L-36.4 -154.6L-36.6 -161.7L-34.1 -168.2L-34.5 -170.4L-39.2 -174.3L-45.4 -175.9L-44.7 -181.8L-14.1 -183.2L-12.3 -175.7L-12.7 -172.3L-11.2 -172.3L-10.3 -167.3L-11.5 -162.1L-8.3 -156.3L-8.3 -153.8L-9.7 -153.8L-9.7 -152.2L-8.7 -152.2L-8.6 -150L-6.2 -150.1L-4.9 -144.9L-7.8 -144.7L-5 -138L-6 -127L-11.5 -126.7L-9.6 -79.9L-87.4 -80.1Z"/>
                     <path class="context-county" data-fips="36111" d="M347.6 21.1L347 21.8L335.1 18.2L335.4 12.3L332.9 11.4L325.3 15.6L324.9 17.3L324 16.7L320.2 20.4L318.5 21L316.9 19.9L316.2 21.6L313.4 21.6L314.1 21.1L312 20L308.4 8.4L275 -16.6L297.5 -49.1L236.8 -84.3L279 -110.6L283.2 -116.9L288.2 -116.5L297.9 -122.6L324.7 -108.8L368 -104.4L374 -122.9L377.3 -120.8L381.2 -121.1L381.4 -124.5L398.5 -112.1L395.1 -100.6L393.6 -87.8L394.3 -84.1L388.5 -58.7L393.1 -46.7L391.5 -42.9L390.7 -27.2L390.9 -22.9L392.8 -19.2L392.8 -13.5L390.6 22L371.9 24.4L369.2 18.1L365.2 19.9L363.5 17.7L356.9 15.7L358.4 23.9L347.6 21.1Z"/>
                     <path class="context-county" data-fips="42011" d="M83.6 326.1L66.5 353.7L33.6 379.2L-17.7 336L-28.1 324.7L-33 323.4L-71.7 291.7L-67.2 291.7L-52.9 287L-37.5 286.5L-30.7 283.7L-21.8 282.2L-15 277.6L-4.7 274.6L-2.1 271.2L0.6 272.3L1.7 270.2L6.9 272.5L11.4 256.5L30.3 247.3L97.5 303.7L83.6 326.1Z"/>
                     <path class="context-county" data-fips="42025" d="M16.7 186.5L38.3 176.3L38 175L47 172.2L59.9 166L58.3 160.6L55.3 160.2L52.8 155.7L53.4 145.1L55.6 144.8L55.9 142.6L59.8 142.6L62.7 138.9L64.4 139.4L64.1 137.9L66.6 135.9L72.1 135L73.9 139.4L75.2 137.9L75.8 140.1L79.2 141.7L79.8 140.6L80.7 141.2L82.1 144.8L83.7 145L83.5 147.1L88.7 151.2L90.1 155.6L91.6 155.9L103.8 171.2L89.2 180L107.8 213.6L95.3 215.5L88.6 217.4L84 220.1L68.1 224.1L55.1 233.1L31.3 213.2L10.6 189.4L16.7 186.5Z"/>
-                    <path class="context-county" data-fips="42037" d="M-54.7 220.4L-60.6 223.2L-66.1 208.9L-83.1 211.1L-84.3 205.6L-82.5 204L-84.7 199.8L-83.6 197.3L-88.1 196.9L-88.1 187.9L-86.6 186.1L-88.3 182.8L-85.2 181.3L-85.6 178.2L-95 168.1L-94.4 159.6L-95.9 154.8L-105 152.3L-104.3 148.5L-109 129.6L-100.1 129.1L-65.7 91.9L-47.6 91.4L-49.3 116.7L-41.5 135.5L-32.5 133.9L-33 155.7L-28.5 180.4L-42.8 196.7L-47 216.8L-54.7 220.4Z"/>
                     <path class="context-county" data-fips="42069" d="M58 81.9L47 73.3L41.7 70.6L40.8 62.4L52.4 42.9L46.8 38.5L52.9 27.4L52 26L60.4 10.7L62.4 10.5L62.2 9L110 9.2L114.1 104.3L108.5 108L107.2 107L103.9 108L100 113.8L97.7 112.1L95 112.7L90.1 118.9L88.8 124.2L84.8 125.5L84.3 128.2L82.2 127.5L81.4 125.5L78.6 126.3L76.4 124.5L75.4 121.8L74.6 104.3L69.9 102.7L69.7 96.9L67.8 97L66.9 89.7L68.1 89.6L68.2 84.3L58 81.9Z"/>
-                    <path class="context-county" data-fips="42075" d="M-108.2 323.3L-116 296.9L-89.4 277.2L-33 323.4L-28.1 324.7L-18 335.6L-47.1 350.5L-70.9 354.6L-95.8 365L-108.2 323.3Z"/>
                     <path class="context-county" data-fips="42077" d="M104.9 309.7L30.3 247.3L45.8 239.9L51.4 234.6L57.5 231.9L66.9 224.5L82.8 220.3L84.1 229.5L85.8 232.9L89.1 233.2L92.2 236.6L94.6 235.8L96.1 232.5L97.4 232.8L98.9 238.6L103.4 246.8L105.8 248.7L106.5 252.6L116 248.1L116 249.5L124 258.1L125.5 262.5L123.8 262.7L123.2 267.1L120.9 271L134 281.7L119.8 293.7L106 310.6L104.9 309.7Z"/>
                     <path class="context-county" data-fips="42079" d="M-28.5 180.4L-33 155.7L-32.5 133.9L-41.5 135.5L-49.4 115.9L-47.8 92.3L-42.5 75L9.1 73L40.8 62.4L42.3 71.3L47 73.3L58 81.9L68.2 84.3L67 93L67.8 97L69.7 96.9L69.9 102.7L74.6 104.3L75.4 121.8L78 126L81.4 125.5L82.2 127.5L84.3 128.2L83.9 130.6L81.6 130.8L81.8 132.2L79.2 134.2L79.8 135.7L78 137.7L75.4 137.1L73.9 139.4L72.1 135L67.1 135.7L59.8 142.6L55.9 142.6L55.6 144.8L53.4 145.1L52.8 155.7L55.3 160.2L58.3 160.6L59.9 166L47 172.2L38 175L38.3 176.3L4.9 192.1L-28.5 180.4Z"/>
-                    <path class="context-county" data-fips="42015" d="M-60.8 -79.8L-17 -79.9L-11.3 6.7L-26.7 7.7L-30.8 34.1L-152.5 20.4L-162.3 -80.6L-60.8 -79.8Z"/>
                     <path class="context-county" data-fips="42017" d="M225.1 388.8L221.3 392.5L212.9 395.4L209.9 395.3L200.8 400.6L198.9 398.5L201.5 394L203 393.5L204.1 389.8L202.4 386.3L202.7 383.9L199.2 383.1L197.1 381.7L197.2 380.4L196.4 381.4L106 310.6L119.8 293.7L146.5 271.7L159.4 264.1L160.6 268.6L159.8 271.5L161.9 274.2L165.7 275L170.6 272.2L177.3 274.1L183.6 281.8L184.5 294L182.9 301.7L185 310.7L190.7 314.2L196.7 312.6L202.4 315.8L207.2 330.3L218.2 338.2L221.1 341.8L225.3 351.6L238.5 360.1L241.7 367.5L244.8 369.3L247.6 373.5L247.2 376.8L244.2 379.7L240.8 379.9L236.5 383.2L229 381.7L225.1 388.8Z"/>
                     <path class="context-county" data-fips="42029" d="M62.3 463.3L56 471.2L52.2 479.7L-15.1 479.9L-14.8 478.6L-12.1 479.5L-12.2 476.3L-10.1 476.7L-10.6 478.2L-9.5 479.3L-7.9 478.1L-7.1 476.9L-8.9 475.5L-8.6 474.1L-7.2 474.8L-5.6 473.6L-5.3 470.4L-2.3 470.6L-0.8 465.8L2 463L2.4 461.7L1 460L2.8 460.5L4.6 457.8L3.1 454.4L5.1 455.1L7 453.4L5.8 448.9L6.6 447.9L8.7 448.3L9.8 442.9L11.6 444.3L12.5 443.2L10.6 429.8L13.5 429.6L13.6 428.6L11.1 424L22 403.2L20.7 386L33.6 379.2L66.4 353.7L68.5 355L72.5 353L80.8 356.6L82.1 358.3L83.9 357.3L83.1 355.2L84.3 354.6L89.4 365L91.4 364.4L91.1 361.6L92.5 362.3L95.2 369.3L97.7 371.8L98 376.2L99.2 376.7L100.8 373.9L102.5 373.8L101 378.3L102 380.3L104.4 381.9L108.2 381.1L110.2 382.2L108.3 385.3L111.2 391.2L117.9 389L123 397.7L127.8 394.9L128.9 396.6L118.8 402.4L120.8 405.9L111.6 414L114.6 414L114.9 416.1L98.6 426L99.5 428.4L97.4 429L98.7 431.1L97.4 431.4L96.3 429.5L95.1 430.2L95.1 432.3L93.7 433.1L94.4 434.4L91.6 434.9L92 436L89.4 437.6L89.8 439.6L86.8 440.6L87.3 441.4L84.8 442.9L85.7 444.7L84.2 447.3L85.9 448.2L85.4 451.9L72.8 455.8L62.3 463.3ZM88.2 451.6L85.7 451.9L87 450.2L88.2 451.6Z"/>
                     <path class="context-county" data-fips="42045" d="M85.7 451.9L84.9 451L85.9 448.2L84.2 447.3L85.7 444.7L84.8 442.9L87.3 441.4L86.8 440.6L89.8 439.6L89.4 437.6L92 436L91.6 434.9L94.4 434.4L93.7 433.1L95.1 432.3L95.1 430.2L96.3 429.5L97.4 431.4L98.7 431.1L97.4 429L99.5 428.4L98.6 426L114.9 416.1L114.6 414L111.6 414L120.8 405.9L118.8 402.4L129 396.4L136.4 408.6L138.1 407.7L144.6 418.1L144.2 419.2L146.6 420.9L149.9 421.2L149.5 425.4L152.3 427.7L150.6 429.5L149.3 435.7L146.7 439.7L147.2 442.4L151.3 443.4L152.3 442.3L155.9 442.5L156.8 445.1L145.6 449L132.5 449.8L118.8 460.5L111.6 456L103.3 452.9L88.2 451.6L87 450.2L85.7 451.9Z"/>
@@ -378,14 +396,10 @@
                     <path class="context-county" data-fips="42089" d="M187.9 160.5L179.3 164.4L172.3 169.5L170.8 174.5L173.6 175.8L172 178.1L155.4 185.8L154.7 187.8L151.2 190.3L152.8 192.7L146.3 197L143.2 201L124.7 209.6L107.8 213.6L89.2 180L103.8 171.2L91.6 155.9L90.1 155.6L88.7 151.2L83.5 147.1L83.7 145L82.1 144.8L80.7 141.2L79.8 140.6L79.2 141.7L75.8 140.1L75.2 137.9L76.8 136.7L78 137.7L79.8 135.7L79.2 134.2L81.8 132.2L81.6 130.8L83.9 130.6L84.8 125.5L88.8 124.2L90.1 118.9L95.6 112.4L97.7 112.1L99.8 113.9L101.4 110.7L171.9 105.8L166.9 130.9L181.6 133.2L190.8 148.3L195.4 145.4L196.4 146L197.2 144.9L198.8 146.2L202 144.5L201.4 147L193.9 151.4L191.2 158.2L187.9 160.5Z"/>
                     <path class="context-county" data-fips="42091" d="M148.4 344L193.2 379L179.8 393.4L178 395.7L179.7 397.1L175.6 401.4L163.2 391.9L160.9 394.8L154.4 389.9L146.8 399.4L157.6 409.6L144.6 418.1L138.1 407.7L136.4 408.6L127.8 394.9L123 397.7L117.9 389L111.2 391.2L108.3 385.3L110.2 382.2L108.2 381.1L104.4 381.9L102 380.3L101 378.3L102.5 373.8L100.8 373.9L99.2 376.7L98 376.2L97.7 371.8L95.2 369.3L92.5 362.3L91.1 361.6L91.4 364.4L89.4 365L85.1 355L83.4 354.9L83.9 357.3L82.1 358.3L80.8 356.6L72.5 353L68.5 355L66.5 353.7L97.5 303.7L148.4 344Z"/>
                     <path class="context-county" data-fips="42095" d="M158.4 242.9L159.4 246.3L163.1 247.7L158.7 254.2L160.9 260.2L158.5 262L159.4 264.1L146.5 271.7L134.1 281.7L120.9 271L123.2 267.1L123.8 262.7L125.5 262.5L124 258.1L116 249.5L116 248.1L106.5 252.6L105.8 248.7L103.4 246.8L98.9 238.6L97.4 232.8L96.1 232.5L94.6 235.8L92.2 236.6L89.1 233.2L85.8 232.9L84.1 229.5L82.8 220.3L95.3 215.5L113.7 212.7L124.7 209.6L140.1 202.6L152.8 192.7L151.2 190.3L154.7 187.8L155.4 185.8L162.9 182.7L164.5 180.8L169 179.9L173.6 175.8L174.1 179.6L178.2 186.7L181.2 189.2L182 194.1L186.5 201.1L183.7 205.5L178.2 205.6L178 207.5L180.4 211.2L175.8 219.4L173.1 220.5L171 223.6L164.1 222.7L162.7 226.6L159.4 229.1L162.1 234L158.4 242.9Z"/>
-                    <path class="context-county" data-fips="42097" d="M-148.6 217.8L-146.2 212L-141 205.6L-138.4 197.9L-143.2 194.9L-147.8 189.9L-153 179.2L-153.9 175.1L-151.2 168.4L-149.2 151.8L-149.8 149.4L-155.3 143.1L-156.8 134.9L-154.3 129.2L-136.9 124.8L-126.1 125.6L-126.6 145.6L-130.7 155.9L-131.6 161.6L-133.9 165L-137.3 181.2L-112.9 175.9L-111.2 177.5L-107.1 177.1L-101.7 182.3L-93.5 183.1L-95.5 188.8L-93.5 195.4L-92.3 196.9L-83.6 197.3L-84.7 199.8L-82.5 204L-84.3 205.6L-83.1 211.1L-66.1 208.9L-60.6 223.2L-120.1 250.6L-120.5 252.6L-122.6 251.7L-124.1 253.2L-128.2 252.8L-136.8 256.3L-139.1 254.7L-140.7 258L-143.7 257.9L-146.1 260L-150.9 259.6L-152.1 262.2L-154.7 261.9L-155.5 263.8L-161.1 263.8L-160.7 265.4L-164.1 263.1L-166.4 259.4L-159.1 249.3L-153.5 244.9L-150 238.9L-148.6 217.8Z"/>
                     <path class="context-county" data-fips="42101" d="M161.2 441.3L156.8 445.1L155.9 442.5L152.3 442.3L151.3 443.4L147.2 442.4L146.7 439.7L149.3 435.7L150.6 429.5L152.3 427.7L149.5 425.4L149.9 421.2L146.6 420.9L143.9 418.6L157.6 409.6L146.8 399.4L154.4 389.9L160.9 394.8L163.2 391.9L175.6 401.4L179.7 397.1L178 395.7L179.8 393.4L193.2 379L196.4 381.4L197.2 380.4L197.1 381.7L199.7 383.4L202.7 383.9L204.1 389.8L203 393.5L201.5 394L198.9 398.5L200.8 400.6L193.9 407.3L187.2 410.3L182.6 417.2L171.8 422.5L170.8 425.3L172.2 433.9L171.2 437.7L168 440.9L161.2 441.3Z"/>
                     <path class="context-county" data-fips="42103" d="M195.7 42.5L198.9 42.8L199.4 49.4L203.7 50.3L206.8 48.5L212.2 50.4L213.3 54L216.4 55.5L215.7 59.5L222.3 58.2L227.5 61.6L231.8 58.6L234.9 63.8L238.1 62.7L240.9 63.4L244.6 61.6L244.6 68.9L248.8 71L253.7 78.2L247.9 82.2L241.9 82.5L238.4 87.8L234.1 88.9L234.5 91.3L229.1 95.5L226 99.6L224.6 105.1L222.5 106.6L220.9 110.7L221.9 114.4L213.6 129.6L210.3 134L199.7 140.8L197.5 145.3L190.8 148.3L181.6 133.2L166.9 130.9L171.9 105.8L129.2 109L132.3 105.7L130.9 103.8L133.8 101.4L135.6 96.7L135.1 94.2L137.6 91.3L138.2 87.4L136 84L134.6 85.3L132 84.7L133.3 82.5L130.7 78.2L131.3 76.4L133.5 75.1L135.8 77.6L138.5 75.5L140.5 77.3L146.6 76L148.7 72.1L148.6 69.4L150.1 68.6L149.5 64.6L152.6 64.1L153.5 62.4L155.4 63.2L161.4 58.5L160.9 55.1L162.8 53.8L183 19.1L192.5 31.5L193 33.4L191.4 35.7L195.3 38.4L195.7 42.5Z"/>
                     <path class="context-county" data-fips="42127" d="M182.8 17.2L183 19.1L162.8 53.8L160.9 55.1L161.4 58.5L155.4 63.2L153.5 62.4L152.6 64.1L149.5 64.6L150.1 68.6L148.6 69.4L148.7 72.1L146.6 76L140.5 77.3L138.5 75.5L135.8 77.6L133 75.1L130.8 77.2L133.2 81.9L132 84.7L134.6 85.3L136 84L138.2 87.4L137.6 91.3L135.1 94.2L135.6 96.7L133.8 101.4L130.9 103.8L132.5 105L131.7 106.9L127.8 109.2L102 110.6L103.9 108L107.2 107L108.5 108L114.1 104.3L106.2 -80L129.1 -80.1L131.6 -79L133.2 -76.9L132.4 -73.4L134.8 -72.2L138.3 -67.4L139.9 -67.3L141.4 -68.8L142.2 -65.9L144.1 -64.9L146.2 -57L145.6 -52L148.1 -49.5L146.9 -47.9L147.6 -46.2L149.3 -45.7L151.2 -47L154.4 -44.6L156 -47.1L158.1 -47.7L161.5 -45.2L163.1 -48.3L164.3 -48.1L166 -42.7L169.9 -43.2L171.6 -41.5L174.5 -41.4L174.9 -35.9L179.3 -33.1L182.6 -33.7L181.7 -29.9L178.7 -29.3L177.1 -27.2L176.5 -23.8L178.2 -22.4L181.9 -23.1L184.7 -21.4L186.1 -18.4L186.7 -8.6L183.6 -8.5L183.2 -7.4L186.2 -2.4L186.5 -0.3L185 1.6L186.7 4L187.8 15.1L184.8 15.2L184.9 16.9L182.8 17.2Z"/>
-                    <path class="context-county" data-fips="42133" d="M-34.5 480L-175.7 480.3L-175.5 453.2L-171.8 449.4L-167.4 447.2L-169 443L-170.7 443.3L-172.8 438.3L-172.8 436.3L-169.7 432.9L-170.5 428.3L-169.5 428.2L-179.3 409.1L-188.7 405.3L-192.9 399.5L-201.4 395.5L-181.2 376.6L-174.5 374.9L-171.1 375.3L-170.5 374.2L-172.2 373.5L-171.7 372.5L-162.6 373.3L-158.3 372.2L-162.5 367.8L-162.2 366.7L-159.9 368.1L-158.8 366.1L-160.7 364.3L-163.1 364L-160.7 361.4L-159.2 362.5L-158.3 359.7L-157.4 361L-158 358L-156.7 357.9L-155.1 360.6L-151.3 360L-149.6 357.5L-146 358.6L-143.3 363.3L-138.7 363.9L-129.9 369.7L-128 380.9L-119.5 387.6L-113.3 397.1L-96.1 401.4L-89.2 400.2L-87.9 406.1L-83 412.3L-82 418.3L-78.7 424.7L-62.7 433.6L-60.1 444.8L-55.4 449.1L-52.7 455.7L-41.4 466.5L-34.6 477.8L-34.5 480Z"/>
-                    <path class="context-county" data-fips="42081" d="M-151.9 128.6L-154.3 129.2L-156.5 133.7L-168.4 131.3L-171.7 146.4L-188.5 147L-197 151L-206.3 151.1L-227 123.8L-230.1 122.3L-230 119.6L-235.3 114.2L-241.1 113.7L-240.8 111.5L-244.6 110.6L-254.8 100.6L-255.7 98.3L-258.5 97.1L-260.5 92.9L-263.4 90.6L-264.2 84.6L-268.7 80.6L-275.8 77.9L-278 70.4L-282.1 65.2L-284.5 59L-286.8 59L-287.2 33.9L-169.1 31.7L-165.9 27.4L-162.1 26.7L-161.3 24.3L-154.8 22.8L-152.5 20.3L-141.2 22L-129.2 67.8L-100.1 92.9L-73.1 100L-100.1 129.1L-116.1 130L-125.6 125.6L-135.7 124.8L-151.9 128.6Z"/>
                     <path class="context-county" data-fips="42107" d="M-28.5 180.4L4.9 192.1L10.6 189.4L31.3 213.2L55.1 233.1L51.4 234.6L45.8 239.9L11.4 256.5L6.9 272.5L1.7 270.2L0.6 272.3L-2.1 271.2L-4.7 274.6L-15 277.6L-21.8 282.2L-30.7 283.7L-37.5 286.5L-52.9 287L-67.2 291.7L-71.7 291.7L-120.3 252L-120.2 251L-47 216.8L-42.8 196.7L-28.5 180.4Z"/>
-                    <path class="context-county" data-fips="42113" d="M-30.8 34.1L-47.6 91.4L-65.7 91.9L-73.1 100L-100.1 92.9L-129.2 67.8L-141.2 22L-30.8 34.1Z"/>
                     <path class="context-county" data-fips="42115" d="M74.1 -79.8L106.2 -80L110 9.2L-11.1 8.8L-17 -79.9L74.1 -79.8Z"/>
                     <path class="context-county" data-fips="42131" d="M51.5 30.1L46.8 38.5L52.4 42.9L40 63.1L9.1 73L-42.5 75L-31.5 38.3L-26.7 7.7L-11.3 6.7L-11.1 8.8L62.2 9L62.4 10.5L60.4 10.7L52 26L52.9 27.4L51.5 30.1Z"/>
                   </g>
@@ -456,15 +470,12 @@
       <div class="flex items-center gap-4">
         <a href="#overview" class="hover:text-brand-700 dark:hover:text-brand-300 transition-colors">Back to top</a>
         <span>&middot;</span>
-        <a id="footer-site-link" href="https://www.anthonybrusca.com" target="_blank" rel="noopener noreferrer" class="hover:text-brand-700 dark:hover:text-brand-300 transition-colors">www.anthonybrusca.com</a>
+        <a id="footer-site-link" href="https://anthonybrusca.com" class="hover:text-brand-700 dark:hover:text-brand-300 transition-colors">anthonybrusca.com</a>
       </div>
     </div>
   </footer>
 
   <!-- Toast Notification -->
-  <div id="toast-container" class="fixed bottom-5 right-5 z-50 pointer-events-none"></div>
-
-  <script src="data.js?v=2026-12-18"></script>
-  <script src="app.js?v=2026-12-18"></script>
+  <div id="toast-container" role="status" aria-live="polite" aria-atomic="true" class="fixed bottom-5 right-5 z-50 pointer-events-none"></div>
 </body>
 </html>
