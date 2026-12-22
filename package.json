@@ -3,9 +3,12 @@
   "private": true,
   "scripts": {
     "build:css": "tailwindcss -i ./src/input.css -o ./tailwind.css --minify",
-    "watch:css": "tailwindcss -i ./src/input.css -o ./tailwind.css --watch"
+    "watch:css": "tailwindcss -i ./src/input.css -o ./tailwind.css --watch",
+    "build:vendor": "node -e \"const fs=require('fs'); fs.mkdirSync('vendor',{recursive:true}); fs.copyFileSync('node_modules/lucide/dist/umd/lucide.min.js','vendor/lucide.min.js');\"",
+    "build": "npm run build:css && npm run build:vendor"
   },
   "devDependencies": {
+    "lucide": "0.460.0",
     "tailwindcss": "3.4.17"
   }
 }
